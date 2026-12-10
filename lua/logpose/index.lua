@@ -24,6 +24,7 @@ local M = {}
 ---@field blocked? string  tasks: block reason
 ---@field cancelled? string  tasks: why it was cancelled ("yes": no reason)
 ---@field due? string      tasks: due date
+---@field on? string       notes/tasks: scheduled date (`on:`)
 ---@field assignee? string  tasks: who does it, as written
 ---@field stakeholders? string[]  tasks: who cares about it, as written
 ---@field created? string  tasks
@@ -349,6 +350,7 @@ function M.index_lines(path, lines, root)
     text = title,
     title = title,
     date = note_date,
+    on = type(fm.on) == "string" and date.is_iso(fm.on) and fm.on or nil,
     file_type = file_type,
     type = mtype,
     series = series,

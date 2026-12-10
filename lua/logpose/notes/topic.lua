@@ -71,11 +71,11 @@ function M.note_path(root, title)
 end
 
 --- Topic note `notes/<slug>.md`: created (or, if it exists, just opened). `opts.project` (default:
---- the active one; false for none) and `opts.tags` go in its frontmatter; `opts.open = false`
---- only creates it.
+--- the active one; false for none), `opts.tags` and `opts.on` go in its frontmatter;
+--- `opts.open = false` only creates it.
 ---@param root string
 ---@param title string
----@param opts? { project?: string|false, tags?: string[], open?: boolean, body?: string[] }
+---@param opts? { project?: string|false, tags?: string[], on?: string, open?: boolean, body?: string[] }
 ---@return string path, integer[]? cursor, boolean? existed
 function M.note(root, title, opts)
   opts = opts or {}
@@ -88,6 +88,9 @@ function M.note(root, title, opts)
   local fm = { { "title", fmt.quote(title) } }
   if project then
     table.insert(fm, { "project", project })
+  end
+  if type(opts.on) == "string" and opts.on ~= "" then
+    table.insert(fm, { "on", opts.on })
   end
   table.insert(fm, { "tags", fmt.render("tags", opts.tags or {}) })
   return create(path, "note", { title = title, project = project or "" }, fm, root, opts.open == false, opts.body)

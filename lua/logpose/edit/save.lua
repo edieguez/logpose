@@ -158,6 +158,7 @@ function M.create_note(root, kind, r, ctx, model)
       project = project,
       tags = tags,
       status = str(v.status),
+      on = str(v.on),
       stakeholders = type(v.stakeholders) == "table" and v.stakeholders or nil,
     })
   elseif kind == "meeting" then
@@ -174,7 +175,7 @@ function M.create_note(root, kind, r, ctx, model)
     path, cursor, existed = require("logpose.notes.topic").note(
       root,
       vim.trim(v.title),
-      { project = project or false, tags = tags, open = false }
+      { project = project or false, tags = tags, on = str(v.on), open = false }
     )
   end
   require("logpose.index").clear_cache()

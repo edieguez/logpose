@@ -73,6 +73,7 @@ T["today shows the day at a glance and opens what you pick"] = function()
   eq(s:find("Standup", 1, true), nil) -- the status is in the daily note
   -- what's coming up: due soon, or overdue
   H.contains(s, "## Coming up\n\n### Due soon (2)\n\n- Fix flaky  (overdue 2d)  ◆ acme\n- Queue  (due Sun)")
+  H.contains(s, "### Scheduled (0)\n\n  nothing")
   H.contains(s, "### Overdue action items (1)\n\n- write ADR @ana  (overdue 6d)  ◆ acme")
   eq(s:find("Later", 1, true), nil)
   -- <CR> opens the item at its line
@@ -116,6 +117,7 @@ T["today with nothing on says so"] = function()
   child.cmd("Logpose today")
   local s = table.concat(child.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
   H.contains(s, "### Due soon (0)\n\n  nothing")
+  H.contains(s, "### Scheduled (0)\n\n  nothing")
   child.type_keys("q")
   eq(child.bo.filetype ~= "markdown" or child.api.nvim_buf_get_name(0) ~= "logpose://today", true)
 end

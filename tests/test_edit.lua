@@ -212,7 +212,7 @@ T["saving keeps the form open; q warns about unsaved changes; :wq saves and clos
   H.contains(H.read(root .. "/tasks/fix.md"), "blocked: waiting on Ana")
 end
 
-T["a new task: set everything first; saving creates it, then the form edits it"] = function()
+T["a new task: set everything first; saving creates it and closes the form"] = function()
   child.lua(("require('logpose.edit').open_new(%q, { status = 'todo', project = 'acme' })"):format(root))
   eq(child.api.nvim_win_get_config(0).title[1][1], " New task ")
   eq(values(), { "", "todo", "acme", "", "", "", "", "", "" })
@@ -237,26 +237,39 @@ T["a new task: set everything first; saving creates it, then the form edits it"]
   H.contains(text, "status: todo")
   H.contains(text, "tags: [db, ops]")
   H.contains(text, "due: 2026-10-16")
-  -- now it edits that task
+  eq(child.api.nvim_buf_get_name(0), path)
+  child.cmd("Logpose edit")
   eq(child.api.nvim_win_get_config(0).title[1][1], " Edit task · Plan the migration ")
-  eq(drawn().below[1], "no changes yet")
   set("blocked", "waiting on the DBA")
   child.cmd("write")
   H.contains(H.read(path), "blocked: waiting on the DBA")
   eq(child.lua_get("require('logpose.tasks').last"), path)
 end
 
-T["on the board, creating and then changing a new card are separate undo steps"] = function()
+T["new notes can be scheduled with on:"] = function()
+  child.lua(("require('logpose.edit').open_new_note(%q, 'topic', {})"):format(root))
+  set("title", "Architecture sync")
+  set("on", "tomorrow")
+  child.cmd("write")
+  local topic = root .. "/notes/architecture-sync.md"
+  H.contains(H.read(topic), "on: 2026-10-16")
+
+  child.lua(
+    ("require('logpose.edit').open_new_note(%q, 'meeting', { type = 'retro', date = '2026-10-16' })"):format(root)
+  )
+  set("on", "2026-10-20")
+  child.cmd("write")
+  local meeting = child.lua_get(("vim.fn.glob(%q)"):format(root .. "/meetings/*2026-10-16*.md"))
+  H.contains(H.read(meeting), "on: 2026-10-20")
+end
+
+T["on the board, creating a new card closes the form and returns to the board"] = function()
   child.cmd("Logpose board")
   child.type_keys("a", "Spike", "<Esc>")
   child.cmd("write") -- created
-  set("project", "acme")
-  child.cmd("write") -- changed
-  child.type_keys("q")
+  eq(child.bo.filetype, "logpose-board")
   local path = root .. "/tasks/spike.md"
-  H.contains(H.read(path), "project: acme")
-  child.type_keys("u")
-  eq(H.read(path):find("project: acme", 1, true), nil)
+  eq(vim.fn.filereadable(path), 1)
   child.type_keys("u")
   eq(H.read(path), nil)
 end
@@ -400,6 +413,31 @@ T["in insert mode, <CR> and <Tab> go to the next field"] = function()
   child.type_keys("<Esc>")
 end
 
+T["a long attendees line keeps the cursor at the end while typing"] = function()
+  child.lua(
+    ("require('logpose.edit').open_new_note(%q, 'meeting', { type = 'retro', date = '2026-10-14' })"):format(root)
+  )
+  on("attendees")
+  local many = table.concat({
+    "Ana López",
+    "Bob Smith",
+    "Carla",
+    "Diego",
+    "Elena",
+    "Fabian",
+    "Gina",
+    "Hector",
+  }, ", ")
+  child.type_keys("A", many)
+  local line = values()[6]
+  eq(child.api.nvim_win_get_cursor(0), { 6, #line })
+  child.type_keys(",", " ", "I", "s", "a")
+  line = values()[6]
+  eq(line:sub(-5), ", Isa")
+  eq(child.api.nvim_win_get_cursor(0), { 6, #line })
+  child.type_keys("<Esc>")
+end
+
 T["completion offers what fits each field"] = function()
   H.write(root .. "/tasks/fix.md", TASK)
   H.write(root .. "/tasks/other.md", "---\ntitle: other\nstatus: todo\nproject: thesis\ntags: [perf, docs]\n---\n")
@@ -492,7 +530,7 @@ T["moving a meeting to another project moves the note and fixes links"] = functi
   local d = drawn()
   eq(d.below[2], "• move the note to meetings/web/, fixing 1 link to it")
   eq(d.below[3], "• update attendees")
-  eq(d.rows[5].eol, "new: Maria") -- nobody by that name yet: a new person, or a typo
+  eq(d.rows[6].eol, "new: Maria") -- nobody by that name yet: a new person, or a typo
   -- shown, not edited
   assert(table.concat(d.below, "\n"):find("series%s+acme/retro"), "series shown below")
   child.cmd("write")
@@ -517,7 +555,7 @@ T["+ adds a field and ? shows the keys"] = function()
   edit(root .. "/notes/q.md")
   child.lua([[vim.ui.input = function(_, cb) cb('status') end]])
   child.type_keys("+")
-  eq(drawn().rows[4].label, "status")
+  eq(drawn().rows[5].label, "status")
   eq(child.fn.mode(), "i")
   child.type_keys("draft", "<Esc>")
   child.lua([[vim.ui.input = function(_, cb) cb('created') end]])

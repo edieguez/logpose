@@ -118,8 +118,29 @@ function M.build(root, today)
     })
   end
 
+  local scheduled = {}
+  for _, it in ipairs(items) do
+    if it.kind == "note" and it.on and it.file_type ~= "daily" and it.file_type ~= "person" then
+      local days = date.diff_days(today, it.on)
+      if days <= 7 then
+        local when = days < 0 and ("was " .. date.relative(it.on, today)) or date.relative(it.on, today)
+        table.insert(
+          scheduled,
+          { text = ("- %s  (%s)%s"):format(it.title, when, proj(it)), file = it.file, lnum = 1, on = it.on }
+        )
+      end
+    end
+  end
+  table.sort(scheduled, function(a, b)
+    if a.on ~= b.on then
+      return a.on < b.on
+    end
+    return a.text < b.text
+  end)
+
   part("Coming up")
   section("Due soon", due)
+  section("Scheduled", scheduled)
   section("Overdue action items", overdue)
   section("Recently edited", edited)
   add("")

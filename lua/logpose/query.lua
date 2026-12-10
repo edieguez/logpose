@@ -35,6 +35,7 @@ end
 local DATE_FIELDS = {
   date = "date",
   due = "due",
+  on = "on",
   done = "done_date",
   created = "created",
   started = "started",

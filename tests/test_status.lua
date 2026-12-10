@@ -488,6 +488,7 @@ T["the today screen has no standup; y copies the status"] = function()
   local text = buf_text()
   eq(text:find("Standup", 1, true), nil)
   H.contains(text, "### Due soon (1)\n\n- Write docs  (due today)  ◆ thesis")
+  H.contains(text, "### Scheduled (0)\n\n  nothing")
   child.type_keys("y")
   H.contains(child.fn.getreg('"'), "# Status 2026-10-14")
 end
