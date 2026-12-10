@@ -186,7 +186,6 @@ local function fill_new(title, rows)
     child.api.nvim_buf_set_lines(0, row - 1, row, false, { value })
   end
   child.cmd("write")
-  child.type_keys("q")
 end
 
 T["a opens the new-task form in the focused column with the active project"] = function()

@@ -458,14 +458,11 @@ function M.add(b)
     project = lane ~= "" and lane or nil
   end
   local before = history.snapshot(b)
-  local created = false
   require("logpose.edit").open_new(b.root, { status = col.key, project = project }, {
+    open = false,
     on_save = function(path)
-      -- one undo step per save: the card's creation, then each later change in the form
-      history.record(b, created and "edit" or "add", before)
-      before = history.snapshot(b)
-      M.count(b, created and "edit" or "add")
-      created = true
+      history.record(b, "add", before)
+      M.count(b, "add")
       view.refresh(b, path)
     end,
   })

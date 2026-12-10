@@ -374,30 +374,53 @@ function M.at(bufnr, row, col)
     end
   end
   local key, rest_at = line:match("^(%w+):%s*()")
-  if not M.FIELDS[key] or c < rest_at then
-    return nil
-  end
-  local lines = vim.api.nvim_buf_get_lines(bufnr, 0, row, false)
-  if lines[1] ~= "---" or row == 1 then
-    return nil
-  end
-  for i = 2, row - 1 do
-    if lines[i] == "---" then
-      return nil -- below the frontmatter
+  if M.FIELDS[key] and c >= rest_at then
+    local lines = vim.api.nvim_buf_get_lines(bufnr, 0, row, false)
+    if lines[1] ~= "---" or row == 1 then
+      return nil
     end
-  end
-  local start = rest_at
-  for i = rest_at, #line + 1 do
-    local ch = line:sub(i, i)
-    if ch == "," or ch == "]" or i == #line + 1 then
-      if c >= start and c < i then
-        local name = vim.trim((line:sub(start, i - 1):gsub("[%[%]\"']", "")))
-        return name ~= "" and name or nil
+    for i = 2, row - 1 do
+      if lines[i] == "---" then
+        return nil -- below the frontmatter
       end
-      start = i + 1
     end
+    local start = rest_at
+    for i = rest_at, #line + 1 do
+      local ch = line:sub(i, i)
+      if ch == "," or ch == "]" or i == #line + 1 then
+        if c >= start and c < i then
+          local name = vim.trim((line:sub(start, i - 1):gsub("[%[%]\"']", "")))
+          return name ~= "" and name or nil
+        end
+        start = i + 1
+      end
+    end
+    return nil
   end
-  return nil
+
+  -- A plain username under the cursor (without @), as long as it names someone known.
+  local function sep(ch)
+    return ch == "" or ch:match("[%s%[%]%(%){}<>,;:\"'`|]") ~= nil
+  end
+  local i = math.min(math.max(1, c), #line)
+  if i > 1 and sep(line:sub(i, i)) and not sep(line:sub(i - 1, i - 1)) then
+    i = i - 1
+  end
+  if sep(line:sub(i, i)) then
+    return nil
+  end
+  local s, e = i, i
+  while s > 1 and not sep(line:sub(s - 1, s - 1)) do
+    s = s - 1
+  end
+  while e < #line and not sep(line:sub(e + 1, e + 1)) do
+    e = e + 1
+  end
+  local name = vim.trim((line:sub(s, e):gsub("^[" .. "'" .. "`]+", ""):gsub("[" .. "'" .. "`%.%-]+$", "")))
+  if name == "" then
+    return nil
+  end
+  return M.find(M.known(require("logpose.config").resolve_root(bufnr)), name) and name or nil
 end
 
 --- Where a person's page goes.

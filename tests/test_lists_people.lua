@@ -24,7 +24,7 @@ local T = MiniTest.new_set({
       H.write(root .. "/people/carla.md", '---\nname: "Carla"\nrole: PM\n---\n## Notes\n')
       H.write(
         root .. "/meetings/acme/2026-10-14 - retro.md",
-        '---\ntype: retro\ndate: 2026-10-14\ntitle: "Retro"\nproject: acme\nattendees: [Ana, Bob Smith]\n---\n- [ ] fix CI @ana\n- [x] old @ana\n'
+        '---\ntype: retro\ndate: 2026-10-14\ntitle: "Retro"\nproject: acme\nattendees: [Ana, Bob Smith]\n---\n- [ ] fix CI @ana\n- [x] old @ana\n- check with ana\n'
       )
       H.write(
         root .. "/meetings/acme/2026-10-07 - 1-1-ana.md",
@@ -234,7 +234,7 @@ T[":Logpose person opens a page by any of their names"] = function()
   eq(child.lua_get("vim.fn.getcompletion('Logpose person ana', 'cmdline')"), { "ana-lopez" })
 end
 
-T["gx on an @mention or an attendee opens their page"] = function()
+T["gx on an @mention, a plain username or an attendee opens their page"] = function()
   local retro = root .. "/meetings/acme/2026-10-14 - retro.md"
   local function gx(row, col)
     child.cmd("edit " .. vim.fn.fnameescape(retro))
@@ -244,6 +244,7 @@ T["gx on an @mention or an attendee opens their page"] = function()
     return vim.fs.basename(child.api.nvim_buf_get_name(0))
   end
   eq(gx(8, 14), "ana-lopez.md") -- on @ana
+  eq(gx(10, 14), "ana-lopez.md") -- plain "ana"
   eq(gx(6, 13), "ana-lopez.md") -- attendees: [Ana, …]
   eq(gx(6, 19), "2026-10-14 - retro.md") -- Bob Smith: no page, nothing to open
 end

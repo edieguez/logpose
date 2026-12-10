@@ -235,7 +235,6 @@ T["+name in a capture picks the project; :Logpose edit last fixes a wrong one"] 
   child.type_keys("Ship it", "<Esc>")
   child.cmd("write")
   H.contains(child.notifications()[#child.notifications()].msg, "created “Ship it” → acme · Backlog")
-  child.type_keys("q")
   -- not in a journal note: :Logpose edit opens the last capture
   child.cmd("Logpose edit")
   eq(child.bo.filetype, "logpose-edit")

@@ -25,14 +25,15 @@ function M.open(path, opts)
 end
 
 --- Open the form for a new task, starting from `defaults` (column, project, …). Saving creates
---- it; then the form edits it. `opts.on_save(path, keys)` runs after each save.
+--- it and closes the form; the task opens unless `opts.open` is false. `opts.on_save(path, keys)`
+--- runs after the save.
 ---@param root string
 ---@param defaults? { title?: string, status?: string, project?: string, tags?: string[], due?: string }
----@param opts? { on_save?: fun(path: string, keys: string[]) }
+---@param opts? { on_save?: fun(path: string, keys: string[]), open?: boolean }
 ---@return integer win
 function M.open_new(root, defaults, opts)
   opts = opts or {}
-  return form.show(fields.load_new(root, defaults), { on_save = opts.on_save })
+  return form.show(fields.load_new(root, defaults), { on_save = opts.on_save, open = opts.open })
 end
 
 --- Open the form for a new note: a meeting (type, title, date, project, attendees, tags) or a

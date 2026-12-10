@@ -442,10 +442,14 @@ function M.render(f)
   if vim.api.nvim_win_is_valid(f.win) and vim.fn.pumvisible() == 0 then
     local height = math.min(n + #below, math.max(6, vim.o.lines - 6))
     if vim.api.nvim_win_get_height(f.win) ~= height then
+      local view = vim.api.nvim_get_current_win() == f.win and vim.fn.winsaveview() or nil
       local cfg = vim.api.nvim_win_get_config(f.win)
       cfg.height = height
       cfg.row = math.floor((vim.o.lines - 2 - height) / 2)
       vim.api.nvim_win_set_config(f.win, cfg)
+      if view and vim.api.nvim_win_is_valid(f.win) then
+        pcall(vim.fn.winrestview, view)
+      end
     end
   end
 end
@@ -767,7 +771,6 @@ function M.save(f)
       error("logpose: give the task a title", 0)
     end
     local path = save.create(model.root, r.values)
-    reload(f, path) -- from now on, the form edits the task it created
     local v = r.values
     ui.notify(
       ("logpose: created “%s” → %s · %s"):format(
@@ -779,6 +782,11 @@ function M.save(f)
     )
     if f.on_save then
       f.on_save(path, { "created" })
+    end
+    vim.cmd("stopinsert")
+    close(f)
+    if f.open ~= false then
+      vim.cmd.edit(vim.fn.fnameescape(path))
     end
     return
   end
