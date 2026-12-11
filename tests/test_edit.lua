@@ -99,7 +99,7 @@ T["the form: values only, field names beside them, hints, logpose's own fields b
     vim.tbl_map(function(r)
       return r.label
     end, d.rows),
-    { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "on", "blocked" }
+    { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "scheduled", "blocked" }
   )
   H.contains(d.rows[4].eol, "who does it") -- a hint in the empty assignee field
   H.contains(d.rows[7].eol, "today, fri, +3d") -- a hint in the empty due field

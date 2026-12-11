@@ -35,7 +35,7 @@ M.KEYS = {
   "stakeholders",
   "tags",
   "due",
-  "on",
+  "scheduled",
   "blocked",
   "cancelled",
   "created",
@@ -60,7 +60,7 @@ local REMOVED = { order = true, cancelled = true }
 ---@field stakeholders string[]  who cares about it, as written
 ---@field tags string[]
 ---@field due? string
----@field on? string
+---@field scheduled? string
 ---@field blocked? string  reason ("yes" when none was given)
 ---@field cancelled? string  why it was cancelled ("yes" when no reason was given)
 ---@field created? string
@@ -181,7 +181,9 @@ function M.parse(path, lines, root)
     stakeholders = M.names(fm.stakeholders),
     tags = tags,
     due = str(fm.due) and date.is_iso(fm.due) and fm.due or nil,
-    on = str(fm.on) and date.is_iso(fm.on) and fm.on or nil,
+    scheduled = (str(fm.scheduled) and date.is_iso(fm.scheduled) and fm.scheduled) or (str(fm.on) and date.is_iso(
+      fm.on
+    ) and fm.on) or nil,
     blocked = str(fm.blocked),
     cancelled = str(fm.cancelled),
     created = str(fm.created),
@@ -603,11 +605,11 @@ function M.take_people(s, opts)
   return vim.trim(rest), assignee, stakeholders
 end
 
---- Split a checkbox text into a clean title, its #tags, `due:` and `on:` dates (`...:2026-10-20`,
+--- Split a checkbox text into a clean title, its #tags, `due:` and `scheduled:` dates (`...:2026-10-20`,
 --- `...:tomorrow`, `...:+3d`, `...:fri`) and a project (`+acme`, see `M.take_project`). A date
 --- word that isn't a date stays in the title, and comes back in `unread` (nil when there's none).
 ---@param s string
----@return string title, string[] tags, string? due, string? on, string|false|nil project, string[]? unread
+---@return string title, string[] tags, string? due, string? scheduled, string|false|nil project, string[]? unread
 function M.from_text(s)
   local index = require("logpose.index")
   -- A carried-over item ends in "(from [[previous note]])": that link isn't part of the task.
@@ -616,7 +618,7 @@ function M.from_text(s)
   local project
   s, project = M.take_project(s)
   local tags = index.tags_in(s)
-  local due, on, unread
+  local due, scheduled, unread
   local title = (" " .. s)
     :gsub("(%s)due:(%S+)", function(lead, expr)
       local iso = date.resolve_due(expr)
@@ -628,14 +630,14 @@ function M.from_text(s)
       due = iso
       return lead
     end)
-    :gsub("(%s)on:(%S+)", function(lead, expr)
+    :gsub("(%s)scheduled:(%S+)", function(lead, expr)
       local iso = date.resolve_due(expr)
       if not iso then
         unread = unread or {}
-        table.insert(unread, "on:" .. expr)
+        table.insert(unread, "scheduled:" .. expr)
         return nil -- not a date: keep the text as it is
       end
-      on = iso
+      scheduled = iso
       return lead
     end)
     :gsub("([%s%(%[,;])#" .. text.TAG, "%1")
@@ -644,10 +646,10 @@ function M.from_text(s)
   if title == "" then
     title = vim.trim(original)
   end
-  return title, tags, due, on, project, unread
+  return title, tags, due, scheduled, project, unread
 end
 
---- What to say about the date words (`due:`/`on:`) `M.from_text` couldn't read as dates (nil: nothing).
+--- What to say about the date words (`due:`/`scheduled:`) `M.from_text` couldn't read as dates (nil: nothing).
 ---@param unread? string[]
 ---@return string?
 function M.due_warning(unread)
@@ -658,7 +660,7 @@ function M.due_warning(unread)
     return "“" .. w .. "”"
   end, unread)
   local one = #unread == 1
-  return ("logpose: %s %s, so %s in the title (due:/on: take a date, today, tomorrow, fri or +3d)"):format(
+  return ("logpose: %s %s, so %s in the title (due:/scheduled: take a date, today, tomorrow, fri or +3d)"):format(
     table.concat(quoted, ", "),
     one and "isn't a date" or "aren't dates",
     one and "it stayed" or "they stayed"
@@ -674,7 +676,7 @@ end
 ---@field stakeholders? string[]
 ---@field tags? string[]
 ---@field due? string
----@field on? string
+---@field scheduled? string
 ---@field created? string
 ---@field body? string[] lines placed where the template's {cursor} is
 
@@ -703,7 +705,7 @@ function M.create(root, t)
     stakeholders = t.stakeholders,
     tags = t.tags or {},
     due = t.due,
-    on = t.on,
+    scheduled = t.scheduled,
     blocked = nil,
     -- tasks always know when they were created (the board sorts by it)
     created = t.created or require("logpose.timestamps").now(),

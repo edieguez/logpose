@@ -260,7 +260,7 @@ function M.state(it, today)
 end
 
 --- The details under the title, quietly: project (with its colour mark), when it's due or
---- scheduled (`on:`), how long it has sat untouched (only once that's worth noticing), who does
+--- scheduled (`scheduled:`), how long it has sat untouched (only once that's worth noticing), who does
 --- it (when it isn't you), how many notes are linked with it, tags. They're fitted by
 --- importance, not cut at the end: dates always, then the assignee, then the notes count, then
 --- the project (shortened if need be), then whole tags.
@@ -280,8 +280,8 @@ function M.details(it, today, show_project, width)
   if due then
     table.insert(dates, { due, due_hl })
   end
-  if it.on and date.is_iso(it.on) and not require("logpose.taskfile").is_closed(it.status) then
-    table.insert(dates, { "on " .. date.relative(it.on, today), "LogposeBoardDue" })
+  if it.scheduled and date.is_iso(it.scheduled) and not require("logpose.taskfile").is_closed(it.status) then
+    table.insert(dates, { "scheduled " .. date.relative(it.scheduled, today), "LogposeBoardDue" })
   end
   if st.idle then
     table.insert(dates, { ("idle %dd"):format(st.idle), "LogposeBoardStale" })
@@ -484,8 +484,8 @@ function M.compact_line(it, w, today, o)
   if due then
     table.insert(tail, { " " .. due, due_hl })
   end
-  if it.on and date.is_iso(it.on) and not require("logpose.taskfile").is_closed(it.status) then
-    table.insert(tail, { " on " .. date.relative(it.on, today), "LogposeBoardDue" })
+  if it.scheduled and date.is_iso(it.scheduled) and not require("logpose.taskfile").is_closed(it.status) then
+    table.insert(tail, { " scheduled " .. date.relative(it.scheduled, today), "LogposeBoardDue" })
   end
   if st.idle then
     table.insert(tail, { (" idle %dd"):format(st.idle), "LogposeBoardStale" })

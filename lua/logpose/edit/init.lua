@@ -28,7 +28,7 @@ end
 --- it and closes the form; the task opens unless `opts.open` is false. `opts.on_save(path, keys)`
 --- runs after the save.
 ---@param root string
----@param defaults? { title?: string, status?: string, project?: string, tags?: string[], due?: string, on?: string }
+---@param defaults? { title?: string, status?: string, project?: string, tags?: string[], due?: string, scheduled?: string }
 ---@param opts? { on_save?: fun(path: string, keys: string[]), open?: boolean }
 ---@return integer win
 function M.open_new(root, defaults, opts)

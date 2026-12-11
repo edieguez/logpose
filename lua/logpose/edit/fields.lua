@@ -9,7 +9,7 @@ local M = {}
 
 --- Fields offered per note type, in order (keys a note already has are shown too).
 M.FIELDS = {
-  task = { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "on", "blocked" },
+  task = { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "scheduled", "blocked" },
   meeting = { "title", "type", "date", "project", "attendees", "tags" },
   project = { "title", "description", "stakeholders", "paths", "color" },
   topic = { "title", "project", "tags" },
@@ -33,7 +33,8 @@ function M.fields_for(kind)
 end
 
 --- Fields of a new task (`context` is a line under `## Context`, not frontmatter).
-M.NEW_FIELDS = { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "on", "blocked", "context" }
+M.NEW_FIELDS =
+  { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "scheduled", "blocked", "context" }
 
 --- Fields of a new note, per kind. A new meeting's `title` follows its type: empty for the
 --- type's own ("Retro"), or the answer to what the type asks (a 1:1's person).
@@ -44,7 +45,7 @@ M.NEW_NOTE_FIELDS = {
 }
 
 --- Fields a bulk edit of tasks offers (a title is per task).
-M.BULK_FIELDS = { "status", "project", "assignee", "tags", "due", "on", "blocked" }
+M.BULK_FIELDS = { "status", "project", "assignee", "tags", "due", "scheduled", "blocked" }
 
 --- Keys logpose maintains itself: shown, not editable.
 M.MANAGED = {
@@ -62,7 +63,7 @@ M.MANAGED = {
 M.LISTS = { tags = true, attendees = true, stakeholders = true, paths = true, aliases = true, projects = true }
 
 --- Keys holding a date.
-M.DATES = { due = true, date = true, on = true }
+M.DATES = { due = true, date = true, scheduled = true }
 
 --- Keys with a fixed set of values: `<CR>` picks one and `<C-a>`/`<C-x>` cycle through them.
 M.CHOICES = { status = true, type = true, project = true, content = true }
@@ -75,7 +76,7 @@ M.HINTS = {
   tags = "comma-separated · <Tab> completes",
   due = "today, fri, +3d, 2026-10-30",
   date = "today, -1d, 2026-10-14",
-  on = "today, fri, +3d, 2026-10-30",
+  scheduled = "today, fri, +3d, 2026-10-30",
   blocked = "what it's waiting on (empty: not blocked)",
   cancelled = "why it was dropped (empty: no reason)",
   attendees = "names, comma-separated · <Tab> completes",
@@ -100,7 +101,7 @@ M.BULK_HINTS = {
   assignee = "unchanged · <Tab> completes · none: nobody",
   tags = "unchanged · a, b replaces · +a -b adds or removes",
   due = "unchanged · today, fri, +3d · none clears it",
-  on = "unchanged · today, fri, +3d · none clears it",
+  scheduled = "unchanged · today, fri, +3d · none clears it",
   blocked = "unchanged · a reason blocks · none unblocks",
 }
 
@@ -211,7 +212,7 @@ end
 --- The model for a task that doesn't exist yet: the form starts from `defaults` (the column,
 --- the detected project…) and saving creates the file.
 ---@param root string
----@param defaults? { title?: string, status?: string, project?: string, assignee?: string, stakeholders?: string[], tags?: string[], due?: string, on?: string }
+---@param defaults? { title?: string, status?: string, project?: string, assignee?: string, stakeholders?: string[], tags?: string[], due?: string, scheduled?: string }
 ---@return logpose.EditModel
 function M.load_new(root, defaults)
   defaults = defaults or {}
@@ -223,7 +224,7 @@ function M.load_new(root, defaults)
     assignee = defaults.assignee or "",
     stakeholders = table.concat(defaults.stakeholders or {}, ", "),
     due = defaults.due or "",
-    on = defaults.on or "",
+    scheduled = defaults.scheduled or "",
     blocked = "",
     context = "",
   }
@@ -340,7 +341,7 @@ end
 function M.describe_date(iso, key)
   local today = date.today()
   local rel = key == "due" and (date.due(iso, today))
-    or key == "on" and ("on " .. date.relative(iso, today))
+    or key == "scheduled" and ("scheduled " .. date.relative(iso, today))
     or date.relative(iso, today)
   return date.short(iso, today) .. " · " .. rel
 end
@@ -502,7 +503,7 @@ function M.collect(model, texts, ctx)
         value = nil -- left as it was
       elseif
         trimmed:lower() == "none"
-        and (key == "project" or key == "assignee" or key == "due" or key == "on" or key == "blocked")
+        and (key == "project" or key == "assignee" or key == "due" or key == "scheduled" or key == "blocked")
       then
         value, note = "", key == "blocked" and "unblocks them" or key == "assignee" and "unassigns them" or "clears it"
       elseif key == "tags" and trimmed:match("^[+-]") then
@@ -830,8 +831,8 @@ function M.new_effects(model, r, ctx)
   if type(v.due) == "string" and v.due ~= "" and not r.errors.due then
     table.insert(out, (date.due(v.due)))
   end
-  if type(v.on) == "string" and v.on ~= "" and not r.errors.on then
-    table.insert(out, "scheduled for " .. M.describe_date(v.on, "on"))
+  if type(v.scheduled) == "string" and v.scheduled ~= "" and not r.errors.scheduled then
+    table.insert(out, "scheduled for " .. M.describe_date(v.scheduled, "scheduled"))
   end
   if type(v.blocked) == "string" and v.blocked ~= "" then
     table.insert(out, "blocked: " .. v.blocked)
