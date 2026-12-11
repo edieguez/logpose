@@ -120,13 +120,13 @@ function M.build(root, today)
 
   local scheduled = {}
   for _, it in ipairs(items) do
-    if it.kind == "note" and it.on and it.file_type ~= "daily" and it.file_type ~= "person" then
+    if it.kind == "task" and not it.archived and not require("logpose.taskfile").is_closed(it.status) and it.on then
       local days = date.diff_days(today, it.on)
       if days <= 7 then
         local when = days < 0 and ("was " .. date.relative(it.on, today)) or date.relative(it.on, today)
         table.insert(
           scheduled,
-          { text = ("- %s  (%s)%s"):format(it.title, when, proj(it)), file = it.file, lnum = 1, on = it.on }
+          { text = ("- %s  (%s)%s"):format(it.text, when, proj(it)), file = it.file, lnum = 1, on = it.on }
         )
       end
     end

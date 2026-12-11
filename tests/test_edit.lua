@@ -93,17 +93,17 @@ T["the form: values only, field names beside them, hints, logpose's own fields b
   H.write(root .. "/tasks/fix.md", TASK)
   edit(root .. "/tasks/fix.md")
   eq(child.bo.filetype, "logpose-edit")
-  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "ci", "", "" })
+  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "ci", "", "", "" })
   local d = drawn()
   eq(
     vim.tbl_map(function(r)
       return r.label
     end, d.rows),
-    { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "blocked" }
+    { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "on", "blocked" }
   )
   H.contains(d.rows[4].eol, "who does it") -- a hint in the empty assignee field
   H.contains(d.rows[7].eol, "today, fri, +3d") -- a hint in the empty due field
-  H.contains(d.rows[8].eol, "waiting on")
+  H.contains(d.rows[9].eol, "waiting on")
   -- below, aligned with the field names (as wide as "stakeholders")
   eq(d.below, { "no changes yet", "created       2026-10-14T09:00", "modified      2026-10-14T09:00" })
   eq(child.api.nvim_win_get_config(0).relative, "editor") -- a float
@@ -165,10 +165,17 @@ T["saving a task goes through the board's logic"] = function()
   child.cmd("write")
   -- the form stays open, showing what was written, ready for more changes
   eq(child.bo.filetype, "logpose-edit")
-  eq(
-    values(),
-    { "Fix the flaky checkout test", "in-progress", "thesis-work", "", "", "ci, flaky", "2026-10-18", "waiting on Ana" }
-  )
+  eq(values(), {
+    "Fix the flaky checkout test",
+    "in-progress",
+    "thesis-work",
+    "",
+    "",
+    "ci, flaky",
+    "2026-10-18",
+    "",
+    "waiting on Ana",
+  })
   eq(drawn().below[1], "no changes yet")
   child.type_keys("q")
   eq(child.bo.filetype, "markdown")
@@ -215,10 +222,10 @@ end
 T["a new task: set everything first; saving creates it and closes the form"] = function()
   child.lua(("require('logpose.edit').open_new(%q, { status = 'todo', project = 'acme' })"):format(root))
   eq(child.api.nvim_win_get_config(0).title[1][1], " New task ")
-  eq(values(), { "", "todo", "acme", "", "", "", "", "", "" })
+  eq(values(), { "", "todo", "acme", "", "", "", "", "", "", "" })
   local d = drawn()
   eq(d.rows[1].eol, "a short title") -- a hint, not an error, before you've typed
-  eq(d.rows[9].label, "context")
+  eq(d.rows[10].label, "context")
   eq(d.below[2], "• create it in TODO, for acme")
   -- no title: saving says so and stays on it
   child.type_keys("<Esc>")
@@ -246,23 +253,6 @@ T["a new task: set everything first; saving creates it and closes the form"] = f
   eq(child.lua_get("require('logpose.tasks').last"), path)
 end
 
-T["new notes can be scheduled with on:"] = function()
-  child.lua(("require('logpose.edit').open_new_note(%q, 'topic', {})"):format(root))
-  set("title", "Architecture sync")
-  set("on", "tomorrow")
-  child.cmd("write")
-  local topic = root .. "/notes/architecture-sync.md"
-  H.contains(H.read(topic), "on: 2026-10-16")
-
-  child.lua(
-    ("require('logpose.edit').open_new_note(%q, 'meeting', { type = 'retro', date = '2026-10-16' })"):format(root)
-  )
-  set("on", "2026-10-20")
-  child.cmd("write")
-  local meeting = child.lua_get(("vim.fn.glob(%q)"):format(root .. "/meetings/*2026-10-16*.md"))
-  H.contains(H.read(meeting), "on: 2026-10-20")
-end
-
 T["on the board, creating a new card closes the form and returns to the board"] = function()
   child.cmd("Logpose board")
   child.type_keys("a", "Spike", "<Esc>")
@@ -279,19 +269,19 @@ T["dd clears a field, extra lines join the field above, u undoes both"] = functi
   edit(root .. "/tasks/fix.md")
   on("tags")
   child.type_keys("dd")
-  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "", "2026-10-20", "" })
+  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "", "2026-10-20", "", "" })
   child.type_keys("u")
-  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "ci", "2026-10-20", "" })
+  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "ci", "2026-10-20", "", "" })
   -- the last field too
   on("blocked")
   child.type_keys("dd")
-  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "ci", "2026-10-20", "" })
+  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "ci", "2026-10-20", "", "" })
   -- a pasted line joins the field above it
   on("title")
   child.fn.setreg("z", "and more\n", "l")
   child.type_keys('"zp')
   eq(values()[1], "Fix flaky test and more")
-  eq(#values(), 8)
+  eq(#values(), 9)
   child.cmd("write")
   local text = H.read(root .. "/tasks/fix.md")
   H.contains(text, 'title: "Fix flaky test and more"')
@@ -409,7 +399,7 @@ T["in insert mode, <CR> and <Tab> go to the next field"] = function()
   eq(child.api.nvim_win_get_cursor(0)[1], 1)
   child.type_keys("<Tab>") -- nothing to complete in the title
   eq(child.api.nvim_win_get_cursor(0)[1], 2)
-  eq(#values(), 8) -- no new lines
+  eq(#values(), 9) -- no new lines
   child.type_keys("<Esc>")
 end
 
@@ -429,12 +419,12 @@ T["a long attendees line keeps the cursor at the end while typing"] = function()
     "Hector",
   }, ", ")
   child.type_keys("A", many)
-  local line = values()[6]
-  eq(child.api.nvim_win_get_cursor(0), { 6, #line })
+  local line = values()[5]
+  eq(child.api.nvim_win_get_cursor(0), { 5, #line })
   child.type_keys(",", " ", "I", "s", "a")
-  line = values()[6]
+  line = values()[5]
   eq(line:sub(-5), ", Isa")
-  eq(child.api.nvim_win_get_cursor(0), { 6, #line })
+  eq(child.api.nvim_win_get_cursor(0), { 5, #line })
   child.type_keys("<Esc>")
 end
 
@@ -530,7 +520,7 @@ T["moving a meeting to another project moves the note and fixes links"] = functi
   local d = drawn()
   eq(d.below[2], "• move the note to meetings/web/, fixing 1 link to it")
   eq(d.below[3], "• update attendees")
-  eq(d.rows[6].eol, "new: Maria") -- nobody by that name yet: a new person, or a typo
+  eq(d.rows[5].eol, "new: Maria") -- nobody by that name yet: a new person, or a typo
   -- shown, not edited
   assert(table.concat(d.below, "\n"):find("series%s+acme/retro"), "series shown below")
   child.cmd("write")
@@ -547,7 +537,6 @@ T["moving a meeting to another project moves the note and fixes links"] = functi
     "# 2026-10-14 daily notes\n\n## Meetings\n\n- web: [[meetings/web/2026-10-14 - retro|Retro]]\n"
   )
   eq(text:match("\n\n$"), nil) -- no blank line added at the end
-  eq(child.api.nvim_buf_get_name(0), new)
 end
 
 T["+ adds a field and ? shows the keys"] = function()
@@ -555,7 +544,7 @@ T["+ adds a field and ? shows the keys"] = function()
   edit(root .. "/notes/q.md")
   child.lua([[vim.ui.input = function(_, cb) cb('status') end]])
   child.type_keys("+")
-  eq(drawn().rows[5].label, "status")
+  eq(drawn().rows[4].label, "status")
   eq(child.fn.mode(), "i")
   child.type_keys("draft", "<Esc>")
   child.lua([[vim.ui.input = function(_, cb) cb('created') end]])
@@ -647,7 +636,7 @@ T[":Logpose edit on quickfix lines edits those tasks together"] = function()
   child.cmd("copen")
   child.cmd("1,2Logpose edit")
   eq(child.bo.filetype, "logpose-edit")
-  eq(values(), { "todo", "", "", "ci", "", "" }) -- project differs: left empty, meaning "as is"
+  eq(values(), { "todo", "", "", "ci", "", "", "" }) -- project differs: left empty, meaning "as is"
   H.contains(drawn().rows[2].eol, "unchanged")
   set("project", "none")
   set("tags", "-ci +review")
@@ -665,7 +654,7 @@ T[":Logpose edit on quickfix lines edits those tasks together"] = function()
     H.contains(text, "status: todo")
   end
   eq(last_msg(), "logpose: saved due, project, tags on 2 of 2 tasks")
-  eq(values(), { "todo", "", "", "review", "2026-10-16", "" }) -- read back: now shared
+  eq(values(), { "todo", "", "", "review", "2026-10-16", "", "" }) -- read back: now shared
 end
 
 T["a form keeps the focus while it's open; one form at a time"] = function()

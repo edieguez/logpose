@@ -81,7 +81,7 @@ T["meeting"][":Logpose meeting opens the form; saving creates the note and opens
   child.cmd("Logpose meeting")
   eq(child.bo.filetype, "logpose-edit")
   eq(child.api.nvim_win_get_config(0).title[1][1], " New meeting ")
-  eq(values(), { "adhoc", "", "2026-10-15", "", "", "", "" }) -- Ad-hoc to start with
+  eq(values(), { "adhoc", "", "2026-10-15", "", "", "" }) -- Ad-hoc to start with
   eq(child.fn.mode(), "i") -- typing the title right away
   eq(child.api.nvim_win_get_cursor(0)[1], 2)
   set("type", "planning")
@@ -215,7 +215,7 @@ T["topic"] = MiniTest.new_set()
 T["topic"][":Logpose note opens the form; saving creates the note with its project and tags"] = function()
   child.cmd("Logpose note")
   eq(child.api.nvim_win_get_config(0).title[1][1], " New topic note ")
-  eq(values(), { "", "", "", "" })
+  eq(values(), { "", "", "" })
   save()
   H.contains(child.notifications()[#child.notifications()].msg, "give the note a title")
   set("title", "Queue design")
@@ -244,13 +244,13 @@ T["a on the lists opens the forms with their project"] = function()
   child.lua("require('logpose.lists').open(..., require('logpose.lists.meetings'), { project = 'acme' })", { root })
   child.type_keys("a")
   eq(child.api.nvim_win_get_config(0).title[1][1], " New meeting ")
-  eq(values()[5], "acme")
+  eq(values()[4], "acme")
   child.cmd("stopinsert")
   child.type_keys("q")
   child.lua("require('logpose.lists').open(..., require('logpose.lists.notes'), { project = 'acme' })", { root })
   child.type_keys("a")
   eq(child.api.nvim_win_get_config(0).title[1][1], " New topic note ")
-  eq(values()[3], "acme")
+  eq(values()[2], "acme")
 end
 
 return T

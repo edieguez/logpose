@@ -171,7 +171,7 @@ function M.promote(root)
   -- the to-do's owner (its first @name) does the task, `for:name` cares about it; other
   -- mentions stay in the title
   local rest, owner, for_names = taskfile.take_people(todo.text, { first_only = true })
-  local title, tags, due, explicit, unread = taskfile.from_text(rest)
+  local title, tags, due, on, explicit, unread = taskfile.from_text(rest)
   if explicit ~= nil then
     project = explicit or nil
   end
@@ -193,6 +193,7 @@ function M.promote(root)
     stakeholders = stakeholders,
     tags = tags,
     due = due,
+    on = on,
     body = { "From: " .. link.make(path, note, note_item.title, root) },
   })
   local was_modified = vim.bo[buf].modified

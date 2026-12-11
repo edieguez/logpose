@@ -65,7 +65,7 @@ end
 function M.capture_file(text, root, project, open, source)
   local taskfile = require("logpose.taskfile")
   local rest, assignee, stakeholders = M.take_people(text, root)
-  local title, tags, due, explicit, unread = taskfile.from_text(rest)
+  local title, tags, due, on, explicit, unread = taskfile.from_text(rest)
   if explicit ~= nil then
     project, source = explicit or nil, nil
   end
@@ -80,6 +80,7 @@ function M.capture_file(text, root, project, open, source)
     stakeholders = stakeholders,
     tags = tags,
     due = due,
+    on = on,
   })
   M.last = path
   if open then
@@ -104,8 +105,8 @@ function M.capture_file(text, root, project, open, source)
   return path
 end
 
---- Completion for task text (capture, the board's `a`): `+project`, `#tag`, `due:`, `@person`,
---- `for:person`.
+--- Completion for task text (capture, the board's `a`): `+project`, `#tag`, `due:`/`on:`,
+--- `@person`, `for:person`.
 ---@param arglead string
 ---@param root? string
 ---@return string[]
@@ -156,9 +157,10 @@ function M.complete_text(arglead, root)
     if prefix == "@" and vim.startswith("none", arglead:sub(2):lower()) then
       table.insert(out, "@none")
     end
-  elseif vim.startswith("due:", arglead:lower()) or arglead:lower():match("^due:") then
+  elseif arglead:lower():match("^due:") or arglead:lower():match("^on:") then
+    local key = arglead:lower():match("^due:") and "due" or "on"
     for _, w in ipairs({ "today", "tomorrow", "mon", "tue", "wed", "thu", "fri", "+1w", "+2w" }) do
-      add("due:" .. w)
+      add(key .. ":" .. w)
     end
   end
   return out
@@ -171,7 +173,7 @@ function M.complete(arglead, _)
 end
 
 --- `:Logpose capture [text]`: a new task. With text, it's created at once (`+name` picks the
---- project, `#tag` and `due:` work too); without, the new-task form opens.
+--- project, `#tag`, `due:` and `on:` work too); without, the new-task form opens.
 ---@param opts logpose.CommandOpts
 function M.capture_command(opts)
   local text = vim.trim(table.concat(opts.args, " "))

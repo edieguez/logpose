@@ -131,14 +131,14 @@ function M.title_for(key, field)
 end
 
 --- Build (but don't write) a meeting note. `extra.title` replaces the type's title; `extra.tags`
---- and `extra.on` go in the frontmatter.
+--- go in the frontmatter.
 ---@param root string
 ---@param key string meeting type
 ---@param input? string answer to the type's prompt
 ---@param iso string
 ---@param project? string active project
 ---@param attendees? string[]
----@param extra? { title?: string, tags?: string[], on?: string }
+---@param extra? { title?: string, tags?: string[] }
 ---@return logpose.MeetingNote
 function M.build(root, key, input, iso, project, attendees, extra)
   extra = extra or {}
@@ -198,9 +198,6 @@ function M.build(root, key, input, iso, project, attendees, extra)
     table.insert(frontmatter, "with: " .. fmt.quote(with))
   end
   table.insert(frontmatter, "attendees: " .. fmt.render("attendees", attendees))
-  if type(extra.on) == "string" and extra.on ~= "" then
-    table.insert(frontmatter, "on: " .. extra.on)
-  end
   if extra.tags and #extra.tags > 0 then
     table.insert(frontmatter, "tags: " .. fmt.render("tags", extra.tags))
   end

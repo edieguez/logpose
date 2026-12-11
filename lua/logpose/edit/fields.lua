@@ -9,12 +9,12 @@ local M = {}
 
 --- Fields offered per note type, in order (keys a note already has are shown too).
 M.FIELDS = {
-  task = { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "blocked" },
-  meeting = { "title", "type", "date", "on", "project", "attendees", "tags" },
+  task = { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "on", "blocked" },
+  meeting = { "title", "type", "date", "project", "attendees", "tags" },
   project = { "title", "description", "stakeholders", "paths", "color" },
-  topic = { "title", "on", "project", "tags" },
-  doc = { "title", "type", "status", "on", "project", "stakeholders", "tags" },
-  other = { "title", "on", "project", "tags" },
+  topic = { "title", "project", "tags" },
+  doc = { "title", "type", "status", "project", "stakeholders", "tags" },
+  other = { "title", "project", "tags" },
   person = {}, -- see M.fields_for: its own fields, then the configured ways to reach people
 }
 
@@ -33,18 +33,18 @@ function M.fields_for(kind)
 end
 
 --- Fields of a new task (`context` is a line under `## Context`, not frontmatter).
-M.NEW_FIELDS = { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "blocked", "context" }
+M.NEW_FIELDS = { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "on", "blocked", "context" }
 
 --- Fields of a new note, per kind. A new meeting's `title` follows its type: empty for the
 --- type's own ("Retro"), or the answer to what the type asks (a 1:1's person).
 M.NEW_NOTE_FIELDS = {
-  meeting = { "type", "title", "date", "on", "project", "attendees", "tags" },
-  topic = { "title", "on", "project", "tags" },
-  doc = { "type", "title", "project", "status", "on", "stakeholders", "tags" },
+  meeting = { "type", "title", "date", "project", "attendees", "tags" },
+  topic = { "title", "project", "tags" },
+  doc = { "type", "title", "project", "status", "stakeholders", "tags" },
 }
 
 --- Fields a bulk edit of tasks offers (a title is per task).
-M.BULK_FIELDS = { "status", "project", "assignee", "tags", "due", "blocked" }
+M.BULK_FIELDS = { "status", "project", "assignee", "tags", "due", "on", "blocked" }
 
 --- Keys logpose maintains itself: shown, not editable.
 M.MANAGED = {
@@ -100,6 +100,7 @@ M.BULK_HINTS = {
   assignee = "unchanged · <Tab> completes · none: nobody",
   tags = "unchanged · a, b replaces · +a -b adds or removes",
   due = "unchanged · today, fri, +3d · none clears it",
+  on = "unchanged · today, fri, +3d · none clears it",
   blocked = "unchanged · a reason blocks · none unblocks",
 }
 
@@ -210,7 +211,7 @@ end
 --- The model for a task that doesn't exist yet: the form starts from `defaults` (the column,
 --- the detected project…) and saving creates the file.
 ---@param root string
----@param defaults? { title?: string, status?: string, project?: string, assignee?: string, stakeholders?: string[], tags?: string[], due?: string }
+---@param defaults? { title?: string, status?: string, project?: string, assignee?: string, stakeholders?: string[], tags?: string[], due?: string, on?: string }
 ---@return logpose.EditModel
 function M.load_new(root, defaults)
   defaults = defaults or {}
@@ -222,6 +223,7 @@ function M.load_new(root, defaults)
     assignee = defaults.assignee or "",
     stakeholders = table.concat(defaults.stakeholders or {}, ", "),
     due = defaults.due or "",
+    on = defaults.on or "",
     blocked = "",
     context = "",
   }
@@ -241,7 +243,7 @@ end
 --- `defaults` and saving creates the note.
 ---@param root string
 ---@param kind "meeting"|"topic"
----@param defaults? { type?: string, title?: string, date?: string, on?: string, project?: string, attendees?: string[], tags?: string[], from_task?: table }
+---@param defaults? { type?: string, title?: string, date?: string, project?: string, attendees?: string[], tags?: string[], from_task?: table }
 ---@return logpose.EditModel
 function M.load_new_note(root, kind, defaults)
   defaults = defaults or {}
@@ -264,17 +266,12 @@ function M.load_new_note(root, kind, defaults)
   if kind == "doc" then
     initial.type = defaults.type or require("logpose.notes.doc").default_type()
     initial.status = ""
-    initial.on = defaults.on or ""
     initial.stakeholders = table.concat(defaults.stakeholders or {}, ", ")
   end
   if kind == "meeting" then
     initial.type = defaults.type or require("logpose.notes.meeting").default_type()
     initial.date = defaults.date or date.today()
-    initial.on = defaults.on or ""
     initial.attendees = table.concat(defaults.attendees or {}, ", ")
-  end
-  if kind == "topic" or kind == "other" then
-    initial.on = defaults.on or ""
   end
   local keys = vim.deepcopy(kind == "person" and M.fields_for("person") or M.NEW_NOTE_FIELDS[kind])
   if defaults.from_task then
@@ -504,7 +501,8 @@ function M.collect(model, texts, ctx)
       if trimmed == vim.trim(model.initial[key] or "") then
         value = nil -- left as it was
       elseif
-        trimmed:lower() == "none" and (key == "project" or key == "assignee" or key == "due" or key == "blocked")
+        trimmed:lower() == "none"
+        and (key == "project" or key == "assignee" or key == "due" or key == "on" or key == "blocked")
       then
         value, note = "", key == "blocked" and "unblocks them" or key == "assignee" and "unassigns them" or "clears it"
       elseif key == "tags" and trimmed:match("^[+-]") then
@@ -653,7 +651,6 @@ function M.build_meeting(model, r, ctx)
     t.input or "",
     t.title or "",
     v.date or "",
-    v.on or "",
     project or "",
     table.concat(attendees, ","),
     table.concat(tags, ","),
@@ -668,7 +665,7 @@ function M.build_meeting(model, r, ctx)
       v.date,
       project,
       attendees,
-      { title = t.title, tags = tags, on = type(v.on) == "string" and v.on ~= "" and v.on or nil }
+      { title = t.title, tags = tags }
     )
     ctx.meeting_key, ctx.meeting = cache_key, ok and note or nil
   end
@@ -796,9 +793,6 @@ local function new_note_effects(model, r, ctx)
   if type(v.tags) == "table" and #v.tags > 0 then
     table.insert(out, "tagged " .. table.concat(v.tags, ", "))
   end
-  if type(v.on) == "string" and v.on ~= "" and not r.errors.on then
-    table.insert(out, "scheduled for " .. M.describe_date(v.on, "on"))
-  end
   table.insert(out, "then open it to write")
   return out
 end
@@ -835,6 +829,9 @@ function M.new_effects(model, r, ctx)
   end
   if type(v.due) == "string" and v.due ~= "" and not r.errors.due then
     table.insert(out, (date.due(v.due)))
+  end
+  if type(v.on) == "string" and v.on ~= "" and not r.errors.on then
+    table.insert(out, "scheduled for " .. M.describe_date(v.on, "on"))
   end
   if type(v.blocked) == "string" and v.blocked ~= "" then
     table.insert(out, "blocked: " .. v.blocked)

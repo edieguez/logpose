@@ -62,7 +62,7 @@ local KEYS = {
   { "week:", "a whole week" },
   { "sprint:", "a whole sprint" },
   { "due<", "tasks due before" },
-  { "on:", "events scheduled on a date" },
+  { "on:", "tasks scheduled on a date" },
   { "status:", "tasks in a board column" },
   { "open", "unfinished tasks and to-dos" },
   { "done", "finished tasks and to-dos" },

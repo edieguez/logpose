@@ -24,7 +24,7 @@ local M = {}
 ---@field blocked? string  tasks: block reason
 ---@field cancelled? string  tasks: why it was cancelled ("yes": no reason)
 ---@field due? string      tasks: due date
----@field on? string       notes/tasks: scheduled date (`on:`)
+---@field on? string       tasks: scheduled date (`on:`)
 ---@field assignee? string  tasks: who does it, as written
 ---@field stakeholders? string[]  tasks: who cares about it, as written
 ---@field created? string  tasks
@@ -350,7 +350,6 @@ function M.index_lines(path, lines, root)
     text = title,
     title = title,
     date = note_date,
-    on = type(fm.on) == "string" and date.is_iso(fm.on) and fm.on or nil,
     file_type = file_type,
     type = mtype,
     series = series,
@@ -372,7 +371,7 @@ function M.index_lines(path, lines, root)
   end
   if file_type == "task" then
     local t = require("logpose.taskfile").parse(path, lines, root)
-    note.status, note.blocked, note.due = t.status, t.blocked, t.due
+    note.status, note.blocked, note.due, note.on = t.status, t.blocked, t.due, t.on
     note.assignee, note.stakeholders = t.assignee, t.stakeholders
     note.cancelled = t.cancelled
     note.created, note.started, note.done_date, note.archived = t.created, t.started, t.done, t.archived

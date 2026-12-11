@@ -205,7 +205,7 @@ T["a opens the new-task form in the focused column with the active project"] = f
   child.type_keys("a")
   fill_new(
     "Draft intro",
-    { [3] = "thesis", [6] = "writing", [7] = "fri", [8] = "waiting on Ana", [9] = "see the outline" }
+    { [3] = "thesis", [6] = "writing", [7] = "fri", [9] = "waiting on Ana", [10] = "see the outline" }
   )
   content = H.read(root .. "/tasks/draft-intro.md")
   H.contains(content, "project: thesis")
@@ -884,7 +884,7 @@ T["v marks cards; H/L, x and e then act on all of them, as one undo step"] = fun
   -- e edits them together: fields they share are filled in, the others left "as is"
   child.type_keys("e")
   eq(child.bo.filetype, "logpose-edit")
-  eq(child.api.nvim_buf_get_lines(0, 0, -1, false), { "", "", "", "", "", "" })
+  eq(child.api.nvim_buf_get_lines(0, 0, -1, false), { "", "", "", "", "", "", "" })
   child.api.nvim_buf_set_lines(0, 1, 2, false, { "thesis" })
   child.api.nvim_buf_set_lines(0, 3, 4, false, { "+urgent" })
   child.cmd("write")

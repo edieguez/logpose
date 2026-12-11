@@ -106,7 +106,7 @@ T[":Logpose promote in a task opens the form from the task; copy links both ways
   child.api.nvim_win_set_cursor(0, { 11, 0 })
   child.cmd("Logpose promote")
   eq(child.api.nvim_win_get_config(0).title[1][1], " Note from task ")
-  eq(values(), { "Queue design", "", "acme", "adr", "copy" })
+  eq(values(), { "Queue design", "acme", "adr", "copy" })
   eq(drawn().below, {
     "saving will:",
     "• create notes/queue-design.md, for acme",
@@ -159,7 +159,7 @@ T["a note with that title gets the write-up added; content must be copy or move"
   child.cmd("edit " .. task)
   child.cmd("Logpose promote")
   set("content", "keep")
-  H.contains(drawn().rows[5].eol, "copy or move")
+  H.contains(drawn().rows[4].eol, "copy or move")
   set("content", "copy")
   eq(drawn().below[2], "• add the task's write-up to the existing notes/queue-design.md")
   save()

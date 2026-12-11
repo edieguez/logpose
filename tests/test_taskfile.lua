@@ -41,6 +41,7 @@ T["create writes frontmatter, body and a log"] = function()
       "project: acme",
       "tags: [perf]",
       "due: 2026-10-20",
+      "on:",
       "blocked:",
       "created: 2026-10-15T09:05",
       "modified: 2026-10-15T09:05",
@@ -82,13 +83,15 @@ T["from_text takes a +project and relative due dates"] = function()
   local function ft(s)
     return child.lua_get(("{ require('logpose.taskfile').from_text(%q) }"):format(s))
   end
-  eq(ft("Write chapter +thesis"), { "Write chapter", {}, vim.NIL, "thesis" })
-  eq(ft("Plan project:Master-Thesis due:fri"), { "Plan", {}, "2026-10-16", "master-thesis" }) -- a Thursday
-  eq(ft("Bump deps due:+3d +acme"), { "Bump deps", {}, "2026-10-18", "acme" })
-  eq(ft("Tidy up +none"), { "Tidy up", {}, vim.NIL, false })
+  eq(ft("Write chapter +thesis"), { "Write chapter", {}, vim.NIL, vim.NIL, "thesis" })
+  eq(ft("Plan project:Master-Thesis due:fri"), { "Plan", {}, "2026-10-16", vim.NIL, "master-thesis" }) -- a Thursday
+  eq(ft("Bump deps due:+3d +acme"), { "Bump deps", {}, "2026-10-18", vim.NIL, "acme" })
+  eq(ft("Ship report on:fri"), { "Ship report", {}, vim.NIL, "2026-10-16" })
+  eq(ft("Tidy up +none"), { "Tidy up", {}, vim.NIL, vim.NIL, false })
   -- not projects: C++, +1, a word with + inside; not dates: due:someday (kept, and reported)
   eq(ft("Fix C++ build +1 a+b"), { "Fix C++ build +1 a+b", {} })
-  eq(ft("Decide due:someday"), { "Decide due:someday", {}, vim.NIL, vim.NIL, { "due:someday" } })
+  eq(ft("Decide due:someday"), { "Decide due:someday", {}, vim.NIL, vim.NIL, vim.NIL, { "due:someday" } })
+  eq(ft("Report on:someday"), { "Report on:someday", {}, vim.NIL, vim.NIL, vim.NIL, { "on:someday" } })
 end
 
 T["due_warning names the due: words that aren't dates"] = function()
@@ -98,7 +101,7 @@ T["due_warning names the due: words that aren't dates"] = function()
   eq(warn({}), vim.NIL)
   eq(
     warn({ "due:tomorow" }),
-    "logpose: “due:tomorow” isn't a date, so it stayed in the title (due: takes a date, today, tomorrow, fri or +3d)"
+    "logpose: “due:tomorow” isn't a date, so it stayed in the title (due:/on: take a date, today, tomorrow, fri or +3d)"
   )
   H.contains(warn({ "due:a", "due:b" }), "“due:a”, “due:b” aren't dates, so they stayed in the title")
 end
@@ -267,6 +270,7 @@ T["capture completes +projects, #tags and due:"] = function()
   eq(complete("Logpose capture Fix +th"), { "+thesis" })
   eq(complete("Logpose capture Fix #pe"), { "#perf" })
   eq(complete("Logpose capture Fix due:to"), { "due:today", "due:tomorrow" })
+  eq(complete("Logpose capture Fix on:to"), { "on:today", "on:tomorrow" })
 end
 
 T["capture creates a Backlog task; capture! opens it"] = function()
@@ -283,7 +287,7 @@ T["capture creates a Backlog task; capture! opens it"] = function()
   eq(child.api.nvim_buf_get_name(0), "") -- not opened
   child.cmd("Logpose capture! write the retro")
   eq(child.api.nvim_buf_get_name(0), root .. "/tasks/write-the-retro.md")
-  eq(child.api.nvim_win_get_cursor(0)[1], 14) -- the blank line under ## Context
+  eq(child.api.nvim_win_get_cursor(0)[1], 15) -- the blank line under ## Context
 end
 
 T["assignee and stakeholders: written in place when set, changes logged"] = function()
