@@ -55,8 +55,9 @@ answers = { "Ana" }
 run("Logpose meeting 1on1")
 answers = { "Sync with QA" }
 run("Logpose meeting adhoc")
-run("Logpose note Queue design")
-run("Logpose project-page acme")
+-- the commands open a form for a new note: write these directly
+require("logpose.notes.topic").note(root, "Queue design")
+require("logpose.notes.topic").project_page(root, "acme")
 -- who cares about the project: the hub lists them
 local acme = root .. "/projects/acme.md"
 vim.fn.writefile(

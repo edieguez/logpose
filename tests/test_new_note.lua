@@ -231,9 +231,14 @@ T["topic"][":Logpose note opens the form; saving creates the note with its proje
   local path = root .. "/notes/queue-design.md"
   eq(child.api.nvim_buf_get_name(0), path)
   H.contains(H.read(path), 'title: "Queue design"\nproject: acme\ntags: [adr, perf]')
-  -- with a title it's instant, as before
+  -- with a title too: the form, the title filled in; an existing note opens right away
   child.cmd("Logpose note Other idea")
-  eq(child.api.nvim_buf_get_name(0), root .. "/notes/other-idea.md")
+  eq(values()[1], "Other idea")
+  eq(vim.fn.filereadable(root .. "/notes/other-idea.md"), 0)
+  child.cmd("stopinsert")
+  child.type_keys("q")
+  child.cmd("Logpose note Queue design")
+  eq(child.api.nvim_buf_get_name(0), path)
 end
 
 T["a on the lists opens the forms with their project"] = function()

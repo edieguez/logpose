@@ -42,6 +42,7 @@ M.NEW_NOTE_FIELDS = {
   meeting = { "type", "title", "date", "project", "attendees", "tags" },
   topic = { "title", "project", "tags" },
   doc = { "type", "title", "project", "status", "stakeholders", "tags" },
+  project = { "title", "description", "stakeholders", "paths" },
 }
 
 --- Fields a bulk edit of tasks offers (a title is per task).
@@ -243,7 +244,7 @@ end
 --- The model for a note that doesn't exist yet (a meeting or a topic note): the form starts from
 --- `defaults` and saving creates the note.
 ---@param root string
----@param kind "meeting"|"topic"
+---@param kind "meeting"|"topic"|"doc"|"person"|"project"
 ---@param defaults? { type?: string, title?: string, date?: string, project?: string, attendees?: string[], tags?: string[], from_task?: table }
 ---@return logpose.EditModel
 function M.load_new_note(root, kind, defaults)
@@ -263,6 +264,14 @@ function M.load_new_note(root, kind, defaults)
     for key, v in pairs(defaults.contacts or {}) do
       initial[key] = v
     end
+  end
+  if kind == "project" then
+    initial = {
+      title = defaults.title or "",
+      description = defaults.description or "",
+      stakeholders = table.concat(defaults.stakeholders or {}, ", "),
+      paths = table.concat(defaults.paths or {}, ", "),
+    }
   end
   if kind == "doc" then
     initial.type = defaults.type or require("logpose.notes.doc").default_type()
@@ -287,7 +296,12 @@ function M.load_new_note(root, kind, defaults)
     old = {},
     info = {},
     title = defaults.from_task and "Note from task"
-      or ({ meeting = "New meeting", person = "New person", doc = "New project doc" })[kind]
+      or ({
+        meeting = "New meeting",
+        person = "New person",
+        doc = "New project doc",
+        project = "New project page",
+      })[kind]
       or "New topic note",
     new = true,
     initial = initial,
@@ -704,6 +718,21 @@ local function new_note_effects(model, r, ctx)
       table.insert(out, "reach them by " .. table.concat(reach, ", "))
     end
     table.insert(out, "then open it to write notes")
+    return out
+  end
+  if model.kind == "project" then
+    local title = vim.trim(type(v.title) == "string" and v.title or "")
+    local slug = title ~= "" and require("logpose.project").normalize(title)
+    if not slug then
+      return out
+    end
+    local page = require("logpose.project").pages(model.root)[slug]
+    if page then
+      return { "open the existing " .. rel(page.path) }
+    end
+    local path = fs.join(config.path("projects", model.root), slug .. ".md")
+    table.insert(out, ("create %s, the page of project %s"):format(rel(path), slug))
+    table.insert(out, "then open it to write")
     return out
   end
   if model.kind == "meeting" then

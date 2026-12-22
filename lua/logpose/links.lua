@@ -162,11 +162,11 @@ end
 --- headings in this note aren't links here (nil).
 ---@param line string
 ---@param col integer
----@return { target: string, style: "wiki"|"markdown" }?
+---@return { target: string, label?: string, style: "wiki"|"markdown" }?
 function M.at(line, col)
   for _, l in ipairs(index.links_in(line)) do
     if col + 1 >= l.s and col + 1 < l.e then
-      return { target = l.target, style = l.style }
+      return { target = l.target, label = l.label, style = l.style }
     end
   end
   return nil

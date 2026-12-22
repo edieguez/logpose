@@ -47,8 +47,16 @@ T["links_in"] = function()
   })
 end
 
+--- `:Logpose note {title}` for a new note opens the form: save it.
+local function new_note(title)
+  child.cmd("Logpose note " .. title)
+  eq(child.bo.filetype, "logpose-edit")
+  child.cmd("stopinsert")
+  child.type_keys("<C-s>")
+end
+
 T[":Logpose note creates a topic note"] = function()
-  child.cmd("Logpose note Queue design")
+  new_note("Queue design")
   local path = root .. "/notes/queue-design.md"
   eq(child.api.nvim_buf_get_name(0), path)
   -- the title lives in the frontmatter only (an H1 too would break MD025)
@@ -58,7 +66,7 @@ T[":Logpose note creates a topic note"] = function()
   )
   eq(child.api.nvim_win_get_cursor(0), { 7, 0 })
   child.cmd("Logpose project acme")
-  child.cmd("Logpose note Retry policy")
+  new_note("Retry policy")
   H.contains(H.read(root .. "/notes/retry-policy.md"), "project: acme\n")
   H.write(path, "# mine\n")
   child.cmd("Logpose note Queue design")
@@ -66,14 +74,14 @@ T[":Logpose note creates a topic note"] = function()
 end
 
 T[":Logpose note: titles with the same slug get their own files"] = function()
-  child.cmd("Logpose note C++ tips")
-  child.cmd("Logpose note C# tips")
+  new_note("C++ tips")
+  new_note("C# tips")
   eq(child.api.nvim_buf_get_name(0), root .. "/notes/c-tips-2.md")
   H.contains(H.read(root .. "/notes/c-tips.md"), 'title: "C++ tips"')
   H.contains(H.read(root .. "/notes/c-tips-2.md"), 'title: "C# tips"')
   child.cmd("Logpose note C# tips")
   eq(child.api.nvim_buf_get_name(0), root .. "/notes/c-tips-2.md")
-  child.cmd("Logpose note 会议记录")
+  new_note("会议记录")
   H.contains(H.read(root .. "/notes/note.md"), 'title: "会议记录"')
 end
 
@@ -83,37 +91,64 @@ T[":Logpose note without a title opens the new-note form"] = function()
 end
 
 T[":Logpose project-page"] = function()
-  child.lua("vim.ui.select = function(items, _, cb) cb(items[1]) end") -- confirms the creation
+  -- a new page: the form, with the name filled in; saving creates it
   child.cmd("Logpose project-page Acme API")
+  eq(child.bo.filetype, "logpose-edit")
+  eq(child.api.nvim_buf_get_lines(0, 0, 1, false), { "Acme API" })
   local path = root .. "/projects/acme-api.md"
+  eq(vim.fn.filereadable(path), 0) -- nothing until saved
+  child.cmd("stopinsert")
+  child.type_keys("<C-s>")
+  eq(child.api.nvim_buf_get_name(0), path)
   H.contains(
     H.read(path),
     '---\ntitle: "Acme API"\ntype: project\nproject: acme-api\ntags: []\ncreated: 2026-10-14T10:30\nmodified: 2026-10-14T10:30\n---\n## Overview\n\n## Links\n'
   )
+  -- an existing page opens right away
+  child.cmd("enew")
+  child.cmd("Logpose project-page acme-api")
+  eq(child.api.nvim_buf_get_name(0), path)
+  -- without a name: the active project's
   child.cmd("Logpose project thesis")
   child.cmd("Logpose project-page")
-  eq(vim.fn.filereadable(root .. "/projects/thesis.md"), 1)
+  eq(child.bo.filetype, "logpose-edit")
+  eq(child.api.nvim_buf_get_lines(0, 0, 1, false), { "thesis" })
 end
 
-T[":Logpose project-page asks before creating a missing project page"] = function()
-  child.lua([[
-    _G.asked = {}
-    vim.ui.select = function(items, o, cb)
-      table.insert(_G.asked, o.prompt)
-      _G.choices = items
-      cb('Cancel')
-    end
-  ]])
-  child.cmd("Logpose project-page Nope")
-  eq(vim.fn.filereadable(root .. "/projects/nope.md"), 0)
-  eq(child.lua_get("_G.choices"), { "Create", "Cancel" })
-  eq(#child.lua_get("_G.asked"), 1)
-  child.lua("vim.ui.select = function(items, _, cb) cb('Create') end")
-  child.cmd("Logpose project-page Nope")
-  eq(vim.fn.filereadable(root .. "/projects/nope.md"), 1)
-  child.lua("_G.asked = {}; vim.ui.select = function(items, o, cb) table.insert(_G.asked, 1); cb('Cancel') end")
-  child.cmd("Logpose project-page Nope") -- exists now: opens without asking
-  eq(child.lua_get("#_G.asked"), 0)
+T["the new-project-page form writes the description, stakeholders and repo folders"] = function()
+  child.cmd("Logpose project-page Acme")
+  child.api.nvim_buf_set_lines(0, 1, 4, false, { "Payments API", "Ana, Bob", "~/work/acme" })
+  child.cmd("stopinsert")
+  child.type_keys("<C-s>")
+  H.contains(
+    H.read(root .. "/projects/acme.md"),
+    'title: "Acme"\ntype: project\nproject: acme\ndescription: Payments API\n'
+      .. "stakeholders: [Ana, Bob]\npaths: [~/work/acme]\ntags: []"
+  )
+end
+
+T["gx on a wiki link to a missing note opens the form that creates it"] = function()
+  local daily = root .. "/daily/daily-2026-10-14.md"
+  H.write(daily, "# day\n[[queue-design|Queue design]] [[projects/acme]] [[people/bob-smith]] [[ideas/x]]\n")
+  local function gx(col)
+    child.cmd("stopinsert") -- a form starts in insert mode
+    child.cmd("edit! " .. vim.fn.fnameescape(daily))
+    child.bo.filetype = "markdown"
+    child.api.nvim_win_set_cursor(0, { 2, col })
+    child.type_keys("gx")
+    return child.bo.filetype, child.api.nvim_buf_get_lines(0, 0, 1, false)[1]
+  end
+  eq({ gx(3) }, { "logpose-edit", "Queue design" })
+  child.cmd("stopinsert")
+  child.type_keys("<C-s>") -- the note it makes is the one the link points to
+  eq(child.api.nvim_buf_get_name(0), root .. "/notes/queue-design.md")
+  eq({ gx(36) }, { "logpose-edit", "acme" })
+  child.cmd("close")
+  eq({ gx(56) }, { "logpose-edit", "Bob Smith" })
+  child.cmd("close")
+  -- a folder logpose doesn't make notes in: only the warning
+  eq({ gx(78) }, { "markdown", "# day" })
+  H.contains(child.notifications()[#child.notifications()].msg, "no note at [[ideas/x]]")
 end
 
 T["backlinks and outgoing links"] = function()

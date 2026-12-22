@@ -91,7 +91,8 @@ function M.links_in(line)
   for s, inner, e in line:gmatch("()%[%[(.-)%]%]()") do
     local target = vim.trim(inner:match("^([^|#]*)") or "")
     if target ~= "" then
-      table.insert(out, { target = target, style = "wiki", s = s, e = e })
+      local label = vim.trim(inner:match("|(.*)$") or "")
+      table.insert(out, { target = target, label = label ~= "" and label or nil, style = "wiki", s = s, e = e })
     end
   end
   for s, dest, e in line:gmatch("()%[[^%]]*%]%((.-)%)()") do

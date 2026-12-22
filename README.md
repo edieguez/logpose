@@ -624,9 +624,8 @@ switches without leaving where you are.
 
 **No project** suits switching contexts all day: nothing is pinned or detected, and new meetings
 and topic notes open their form with the project empty, so you choose it there
-(`:Logpose meeting retro` opens the form with Retro picked, `:Logpose note Title` with the
-title). The board, today and the lists show every project. It stays that way, across
-restarts, until you switch to a project or `auto`.
+(`:Logpose meeting retro` opens the form with Retro picked). The board, today and the lists
+show every project. It stays that way, across restarts, until you switch to a project or `auto`.
 
 With `auto` (the default), logpose works the project out from where you are:
 
@@ -840,7 +839,8 @@ with their column (and blocker), and the tasks they're a stakeholder in that mov
 There's no `## Updates` when there's nothing to say, and the first 1:1 with someone lists only
 their tasks.
 
-`gx` on an `@mention`, an attendee, an assignee or a stakeholder opens their page.
+`gx` on an `@mention`, an attendee, an assignee or a stakeholder opens their page, or the
+new-person form when they have none.
 `:Logpose rename-person ana Ana García` renames someone everywhere: the page (the old name stays
 as an alias), attendees, assignees, stakeholders and `@mentions`.
 
@@ -927,9 +927,9 @@ tasks and run `:'<,'>Logpose edit` (see [Working on the board](#working-on-the-b
 
 | Command | Does |
 |---|---|
-| `:Logpose note Queue design` | Creates or opens `notes/queue-design.md`, for how-tos, decision records and references. A different title with the same file name (`C++ tips`, `C# tips`) gets its own file, `c-tips-2.md`. |
+| `:Logpose note Queue design` | Opens `notes/queue-design.md`, for how-tos, decision records and references. A new one opens the new-note form with the title filled in; `<C-s>` creates it. A different title with the same file name (`C++ tips`, `C# tips`) gets its own file, `c-tips-2.md`. |
 | `:Logpose note` | The new-note form: title, project and tags, then the note opens. |
-| `:Logpose project-page` | Opens `projects/<project>.md`, the hub for a project; asks before creating a missing one. |
+| `:Logpose project-page` | Opens `projects/<project>.md`, the hub for a project. A missing one opens the new-project-page form (name, description, stakeholders, repo folders). |
 | `:Logpose rename [title]` | Renames the note you're in: its title, its file and every link to it (see [editing details](#editing-details)). |
 | `:Logpose backlinks` | Notes linking to the current one. |
 | `:Logpose links` | Links going out of it, with missing targets flagged. |
@@ -949,9 +949,12 @@ person, archiving done tasks), it fixes the links to it and, for markdown links,
 relative to the note they're in, the links in it too.
 
 **Following links.** `gx` on a wiki link in a journal note opens the note it points to, from
-anywhere on the link (the path or the label). Everything else goes to the `gx` you already have:
-a markdown plugin's (such as markwright.nvim, which keeps following markdown links, anchors,
-footnotes and URLs), or Neovim's, in which case logpose also opens markdown links to notes.
+anywhere on the link (the path or the label). A link to a note that doesn't exist yet opens the
+form that creates it, when logpose can tell what it is: `[[projects/acme]]` a project page,
+`[[people/ana-lopez]]` a person, `[[queue-design|Queue design]]` a topic note. Everything else
+goes to the `gx` you already have: a markdown plugin's (such as markwright.nvim, which keeps
+following markdown links, anchors, footnotes and URLs), or Neovim's, in which case logpose also
+opens markdown links to notes.
 logpose sets its `gx` after other plugins have set theirs, so the order they load in doesn't
 matter.
 
@@ -1169,12 +1172,12 @@ mapping. A `!` can go on either word: `:Logpose archive!` is the same as `:Logpo
 |---|---|
 | `meetings [FILTERS]` | Every meeting, by week, type, project or series, with attendees and action items. |
 | `notes [FILTERS]` | Topic notes, project docs and project pages by type, project, tag or month, with their to-dos and linked tasks. |
-| `note [TITLE]` | Create or open a topic note. Without a title, the new-note form. |
+| `note [TITLE]` | Open a topic note; a new one (or no title) opens the new-note form. |
 | `doc [TYPE] [TITLE]` | A new [project doc](#project-docs): decision, spec, runbook or doc, in the project's folder. |
 | `hub[!] [PROJECT]` | Bring the project page's list of docs, notes and meetings up to date now (`!`: every project). |
 | `project [NAME\|none\|auto]` | Switch project (the projects screen without a name); `none` for no project, `auto` to detect it. |
 | `projects` | Manage projects: what needs attention, add, rename, merge, archive. |
-| `project-page [NAME]` | Open a project page; asks before creating a missing one. |
+| `project-page [NAME]` | Open a project page; a missing one opens the new-project-page form. |
 | `people [FILTERS]` | Everyone you work with, how to reach them, what involves them. |
 | `person [NAME]` | Open someone's page, or add one. |
 | `edit [last]` | Edit the frontmatter of this note or task (or the last captured task's, or the tasks on selected quickfix lines) in a form. |

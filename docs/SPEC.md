@@ -492,8 +492,8 @@ across everything, but meetings, tasks and reports can be kept apart and filtere
 - Health shows the active project and how it was chosen.
 - Project names are slugs (`Acme API` → `acme-api`); `auto` (`detect`, `clear`) unpins and
   detects again. `none` (1.28.0) means no project: `state.project = false`, `resolve` returns
-  `nil, "none"` and detects nothing; `:Logpose meeting <type>` and `:Logpose note <title>` then
-  open the new-note form (type or title filled in) so the project is picked per note.
+  `nil, "none"` and detects nothing; `:Logpose meeting <type>` then opens the new-meeting form
+  (type filled in) so the project is picked per note.
 - The daily-link duplicate check matches the exact link target, so `retro` in two projects (or
   `retro` vs `retro-2`) are distinct links.
 
@@ -854,9 +854,15 @@ records, and the links between notes.
 
 **Design** (`notes/topic.lua`, `links.lua`)
 - `dirs.notes = "notes"`, `dirs.projects = "projects"`.
-- `:Logpose note [title]` creates/opens `notes/<slug>.md` (frontmatter `title`, `created`,
+- `:Logpose note [title]` opens `notes/<slug>.md` (frontmatter `title`, `created`,
   `project` when active, `tags: []`; template `note`). `:Logpose project-page [name]` opens
   `projects/<name>.md` (template `project`: overview, links, decisions) — the hub for a project.
+- Creating something missing (1.49.0) always goes through its pre-filled form, so nothing is
+  written until `<C-s>`: `note <title>` (topic form), `project-page <name>` (project form: title,
+  description, stakeholders, paths), `person <name>` and `gx` on a name (person form), and `gx`
+  on a wiki link to a missing note whose name logpose can create (`projects/<slug>`,
+  `people/<slug>`, or `<slug>` / `notes/<slug>` when the title's slug is the link's name).
+  `daily` and `meeting <type>` still create right away.
 - Index learns links: `[[target|label]]` and relative markdown links → `links` on each note.
 - `:Logpose backlinks` (current note) lists notes and lines linking to it; `:Logpose links`
   lists outgoing links.

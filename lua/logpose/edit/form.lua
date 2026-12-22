@@ -738,7 +738,7 @@ function M.save(f)
       error("logpose: give the person a name", 0)
     elseif model.kind ~= "meeting" and model.kind ~= "person" and vim.trim(r.values.title or "") == "" then
       goto_field(f, 1)
-      error("logpose: give the note a title", 0)
+      error(model.kind == "project" and "logpose: give the project a name" or "logpose: give the note a title", 0)
     end
     local path, cursor, existed, message = save.create_note(model.root, model.kind, r, f.ctx, model)
     if not path then

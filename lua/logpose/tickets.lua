@@ -133,7 +133,10 @@ function M.gx()
         vim.cmd.edit(vim.fn.fnameescape(path))
         return
       elseif link.style == "wiki" then
-        ui.notify(("logpose: no note at [[%s]]"):format(link.target), vim.log.levels.WARN)
+        -- not written yet: the form that creates it, when logpose can tell what it is
+        if not require("logpose.notes.topic").create_for_link(root, link) then
+          ui.notify(("logpose: no note at [[%s]]"):format(link.target), vim.log.levels.WARN)
+        end
         return
       end
     end

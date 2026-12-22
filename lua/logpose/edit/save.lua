@@ -143,6 +143,30 @@ function M.create_note(root, kind, r, ctx, model)
     local p, cursor = people.create(root, v)
     return p, cursor, false
   end
+  if kind == "project" then
+    local title = vim.trim(v.title or "")
+    local slug = require("logpose.project").normalize(title)
+    if not slug then
+      error(("logpose: invalid project name %q"):format(title), 0)
+    end
+    local page = require("logpose.project").pages(root)[slug]
+    if page then
+      return page.path, nil, true
+    end
+    local list = function(x)
+      return type(x) == "table" and x or nil
+    end
+    local path, cursor = require("logpose.notes.topic").project_page(root, title, {
+      open = false,
+      fields = {
+        description = type(v.description) == "string" and vim.trim(v.description) or nil,
+        stakeholders = list(v.stakeholders),
+        paths = list(v.paths),
+      },
+    })
+    require("logpose.project").changed()
+    return path, cursor, false
+  end
   if model and model.from_task then
     local path, cursor, message = require("logpose.notes.from_task").apply(root, model.from_task, v)
     return path, cursor, false, message

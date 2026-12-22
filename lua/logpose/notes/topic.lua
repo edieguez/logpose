@@ -94,10 +94,11 @@ function M.note(root, title, opts)
 end
 
 --- Project page `projects/<slug>.md`, created if needed and opened (unless `opts.open == false`).
+--- `opts.fields` (description, stakeholders, paths) go in a new page's frontmatter.
 ---@param root string
 ---@param name string
----@param opts? { open?: boolean }
----@return string path
+---@param opts? { open?: boolean, fields?: { description?: string, stakeholders?: string[], paths?: string[] } }
+---@return string path, integer[]? cursor, boolean? existed
 function M.project_page(root, name, opts)
   local slug = require("logpose.project").normalize(name)
   if not slug then
@@ -108,14 +109,22 @@ function M.project_page(root, name, opts)
     if not (opts and opts.open == false) then
       open(existing.path)
     end
-    return existing.path
+    return existing.path, nil, true
   end
+  local fmt = require("logpose.frontmatter")
   local fm = {
-    { "title", require("logpose.frontmatter").quote(name) },
+    { "title", fmt.quote(name) },
     { "type", "project" },
     { "project", slug },
-    { "tags", "[]" },
   }
+  local extra = opts and opts.fields or {}
+  for _, key in ipairs({ "description", "stakeholders", "paths" }) do
+    local v = extra[key]
+    if v ~= nil and v ~= "" and not (type(v) == "table" and #v == 0) then
+      table.insert(fm, { key, fmt.render(key, v) })
+    end
+  end
+  table.insert(fm, { "tags", "[]" })
   return create(
     fs.join(config.path("projects", root), slug .. ".md"),
     "project",
@@ -130,35 +139,84 @@ end
 function M.note_command(opts)
   local title = vim.trim(table.concat(opts.args, " "))
   config.with_root(ui.safely(function(root)
-    local project, source = require("logpose.project").resolve(root)
-    local path = title ~= "" and M.note_path(root, title)
-    -- with a title, the note right away; without one, or with no project chosen (you pick it),
-    -- the new-note form
-    if title ~= "" and (source ~= "none" or (path and fs.exists(path))) then
-      M.note(root, title)
-      return
-    end
-    require("logpose.edit").open_new_note(root, "topic", { title = title ~= "" and title or nil, project = project })
+    M.open_note(root, title)
   end))
 end
 
---- Open the project page `name`; when there is none, ask before creating it.
+--- Open the topic note titled `title`; when there is none (or no title), the new-note form with
+--- the title and the active project filled in: nothing is written until you save it.
+---@param root string
+---@param title? string
+function M.open_note(root, title)
+  local path = title and title ~= "" and M.note_path(root, title)
+  if path and fs.exists(path) then
+    open(path)
+    return
+  end
+  require("logpose.edit").open_new_note(root, "topic", {
+    title = title ~= "" and title or nil,
+    project = require("logpose.project").resolve(root),
+  })
+end
+
+--- Open the project page `name`; when there is none, the new-project-page form with the name
+--- filled in: nothing is written until you save it.
 ---@param root string
 ---@param name string
-local function open_or_confirm(root, name)
+function M.open_project_page(root, name)
   local slug = require("logpose.project").normalize(name)
   if not slug or require("logpose.project").pages(root)[slug] then
     return M.project_page(root, name)
   end
-  vim.ui.select(
-    { "Create", "Cancel" },
-    { prompt = ("No project page for %q. Create it?"):format(name) },
-    ui.safely(function(choice)
-      if choice == "Create" then
-        M.project_page(root, name)
-      end
-    end)
-  )
+  require("logpose.edit").open_new_note(root, "project", { title = name })
+end
+
+--- A wiki link to a note that doesn't exist yet: open the form that creates it, when the note
+--- it makes is the one the link points to: `[[projects/acme]]` a project page,
+--- `[[people/ana-lopez]]` a person, `[[queue-design|Queue design]]` (or `[[notes/…]]`) a topic
+--- note. Returns false for any other link (nothing opened).
+---@param root string
+---@param link { target: string, label?: string }
+---@return boolean
+function M.create_for_link(root, link)
+  local target = link.target:gsub("%.md$", "")
+  local base = config.get().link_base
+  if base ~= "" then
+    target = vim.fs.normalize(fs.join(base, target)):gsub("^%./", "")
+  end
+  local dir, stem = target:match("^(.-)/?([^/]+)$")
+  -- the title the link suggests, if its slug is the link's own name: its label, or its name
+  -- with spaces ("Queue design", or "Bob Smith" for a person)
+  local function title(person)
+    local words = stem:gsub("[-_]+", " ")
+    words = person and words:gsub("(%w)(%w*)", function(a, b)
+      return a:upper() .. b
+    end) or words:gsub("^%l", string.upper)
+    if link.label and text.slugify(link.label) == stem then
+      return link.label
+    end
+    return text.slugify(words) == stem and words or nil
+  end
+  if dir == config.get().dirs.projects then
+    local slug = require("logpose.project").normalize(stem)
+    if slug == stem then
+      require("logpose.edit").open_new_note(root, "project", { title = link.label or stem })
+      return true
+    end
+  elseif dir == config.get().dirs.people then
+    local name = title(true)
+    if name then
+      require("logpose.lists.people").open_person(root, name)
+      return true
+    end
+  elseif dir == "" or dir == config.get().dirs.notes then
+    local t = title()
+    if t and M.note_path(root, t) == fs.join(config.path("notes", root), stem .. ".md") then
+      M.open_note(root, t)
+      return true
+    end
+  end
+  return false
 end
 
 ---@param opts logpose.CommandOpts
@@ -169,7 +227,7 @@ function M.project_page_command(opts)
       name = require("logpose.project").resolve(root) or ""
     end
     if name ~= "" then
-      return open_or_confirm(root, name)
+      return M.open_project_page(root, name)
     end
     local known = require("logpose.search").projects(root, require("logpose.index").build(root))
     if #known == 0 then
@@ -177,7 +235,7 @@ function M.project_page_command(opts)
         { prompt = "Project: " },
         ui.safely(function(input)
           if input and vim.trim(input) ~= "" then
-            open_or_confirm(root, vim.trim(input))
+            M.open_project_page(root, vim.trim(input))
           end
         end)
       )
