@@ -79,7 +79,7 @@ function M.move_meeting(root, path, from, to)
   table.insert(changes, { path = path, move_to = dest, count = 0 })
   -- the old project's meeting folder, if this was its last note (only removed when empty)
   table.insert(changes, { path = vim.fs.dirname(path), rmdir = true, count = 0 })
-  maintenance.apply(changes)
+  maintenance.apply(changes, "Move " .. vim.fn.fnamemodify(path, ":t:r"))
   if buf then
     -- show the moved note where the old one was
     local errmsg = vim.v.errmsg

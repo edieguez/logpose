@@ -120,6 +120,15 @@ end
 ---@param plan logpose.ArchivePlan
 ---@return integer relinked
 function M.execute(plan)
+  return require("logpose.undo").batch("Archive done tasks", function()
+    return M._execute(plan)
+  end)
+end
+
+---@param plan logpose.ArchivePlan
+---@return integer relinked
+function M._execute(plan)
+  local undo = require("logpose.undo")
   local paths = vim.tbl_map(function(t)
     return t.from
   end, plan.tasks)
@@ -140,7 +149,7 @@ function M.execute(plan)
     error(err, 0)
   end
   for _, c in ipairs(relinks) do
-    local wrote, werr = fs.write_file(c.path, c.content)
+    local wrote, werr = undo.write(c.path, c.content)
     if not wrote then
       error(werr, 0)
     end
@@ -161,7 +170,7 @@ function M.execute(plan)
       if fs.exists(t.to) then
         error(("%s already exists"):format(relpath(plan, t.to)), 0)
       end
-      local renamed, rename_err = uv.fs_rename(t.from, t.to)
+      local renamed, rename_err = undo.move(t.from, t.to)
       if not renamed then
         error(("cannot move %s: %s"):format(relpath(plan, t.from), rename_err), 0)
       end
@@ -229,7 +238,10 @@ local function report(plan, relinked)
   local n = #plan.tasks
   local links = relinked > 0 and ("; links to them updated in %d note%s"):format(relinked, relinked == 1 and "" or "s")
     or ""
-  ui.notify(("logpose: archived %d done task%s%s"):format(n, n == 1 and "" or "s", links), vim.log.levels.INFO)
+  ui.notify(
+    ("logpose: archived %d done task%s%s · :Logpose undo reverts it"):format(n, n == 1 and "" or "s", links),
+    vim.log.levels.INFO
+  )
 end
 
 ---@param opts logpose.CommandOpts

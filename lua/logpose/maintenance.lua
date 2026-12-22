@@ -395,9 +395,20 @@ function M.plan_project(root, old, new, opts)
   return changes
 end
 
---- Apply a plan: content changes first (atomic writes), then moves.
+--- Apply a plan: content changes first (atomic writes), then moves. It's one change for
+--- `:Logpose undo`, called `label` (unless it's part of a bigger one, `undo.batch`).
 ---@param changes logpose.Change[]
-function M.apply(changes)
+---@param label? string
+function M.apply(changes, label)
+  return require("logpose.undo").batch(label or "Change", function()
+    M._apply(changes)
+  end)
+end
+
+--- `apply`'s work: each write and move recorded for `:Logpose undo`.
+---@param changes table[]
+function M._apply(changes)
+  local undo = require("logpose.undo")
   local paths, followers = {}, {}
   for _, c in ipairs(changes) do
     if c.content then
@@ -416,7 +427,7 @@ function M.apply(changes)
   end
   for _, c in ipairs(changes) do
     if c.content then
-      local wrote, werr = fs.write_file(c.path, c.content, { raw = c.raw })
+      local wrote, werr = undo.write(c.path, c.content, { raw = c.raw })
       if not wrote then
         error(werr, 0)
       end
@@ -424,8 +435,7 @@ function M.apply(changes)
   end
   for _, c in ipairs(changes) do
     if c.move_to then
-      fs.mkdir_p(vim.fs.dirname(c.move_to))
-      local moved, merr = (vim.uv or vim.loop).fs_rename(c.path, c.move_to)
+      local moved, merr = undo.move(c.path, c.move_to)
       if not moved then
         error(("logpose: cannot move %s: %s"):format(c.path, merr), 0)
       end
@@ -461,12 +471,18 @@ function M.confirm_and_apply(root, changes, title, bang, after)
   end
   local rel = require("logpose.link").relpath
   local function done()
-    M.apply(changes)
-    if after then
-      after()
-    end
+    require("logpose.undo").batch(title, function()
+      M.apply(changes)
+      if after then
+        after()
+      end
+    end)
     require("logpose.util.ui").notify(
-      ("logpose: %s: updated %d file%s"):format(title, #changes, #changes == 1 and "" or "s"),
+      ("logpose: %s: updated %d file%s · :Logpose undo reverts it"):format(
+        title,
+        #changes,
+        #changes == 1 and "" or "s"
+      ),
       vim.log.levels.INFO
     )
   end

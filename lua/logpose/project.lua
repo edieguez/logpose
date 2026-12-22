@@ -296,10 +296,17 @@ end
 ---@param archived boolean
 function M.set_archived(root, name, archived)
   local slug = M.normalize(name)
-  M.set_page_field(root, name, "archived", archived or nil)
-  if slug then
-    M.move_archive(root, slug, archived)
-  end
+  local undo = require("logpose.undo")
+  undo.batch((archived and "Archive project %s" or "Restore project %s"):format(slug or name), function()
+    local page = slug and M.pages(root)[slug]
+    local path = page and page.path or (slug and fs.join(config.path("projects", root), slug .. ".md"))
+    undo.track(path, function()
+      M.set_page_field(root, name, "archived", archived or nil)
+    end)
+    if slug then
+      M.move_archive(root, slug, archived)
+    end
+  end)
   if archived and state.get("project") == slug then
     state.set("project", nil)
   end
@@ -359,7 +366,7 @@ function M.move_archive(root, name, archived)
   if not archived then
     table.insert(changes, { path = archive, rmdir = true, count = 0 }) -- if that was the last one
   end
-  maintenance.apply(changes)
+  maintenance.apply(changes, (archived and "Archive project %s" or "Restore project %s"):format(name))
 end
 
 --- Create a project: its page, with a display name and the folders that belong to it.

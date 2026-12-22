@@ -202,6 +202,18 @@ M.builtin = {
     complete = false,
     desc = "logpose: cancel the task you're in (closed, not done)",
   },
+  undo = {
+    module = "logpose.undo",
+    fn = "undo_command",
+    complete = false,
+    desc = "logpose: undo the last change to many files (rename, merge, archive, relink)",
+  },
+  redo = {
+    module = "logpose.undo",
+    fn = "redo_command",
+    complete = false,
+    desc = "logpose: redo what :Logpose undo reverted",
+  },
   done = {
     module = "logpose.tasks",
     fn = "done_command",

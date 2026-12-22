@@ -174,7 +174,7 @@ local function relocate(root, path, dest, fm, body)
   end
   table.insert(changes, { path = path, move_to = dest, count = 0 })
   table.insert(changes, { path = vim.fs.dirname(path), rmdir = true, count = 0 }) -- if it's empty now
-  maintenance.apply(changes)
+  maintenance.apply(changes, "Make " .. vim.fn.fnamemodify(path, ":t:r") .. " a lasting note")
   return dest
 end
 

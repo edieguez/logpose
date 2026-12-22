@@ -1208,6 +1208,7 @@ mapping. A `!` can go on either word: `:Logpose archive!` is the same as `:Logpo
 | `merge-project[!] OLD NEW` | Merge one project into another. |
 | `rename-person[!] HANDLE [NEW NAME]` | Rename a person everywhere (asks for the name if not given). |
 | `relink[!]` | Add or fix the previous/next links of daily notes and meeting series. `!` skips the preview. |
+| `undo[!]` / `redo[!]` | Undo the last change to many files (a rename, merge, archive or relink), or redo it. Changes stack up for the session; a file you edited since is left as it is. `!` skips the preview. |
 | `rename [TITLE]` | Rename the note you're in: its title, its file and the links to it (asks for the title if not given). Not tasks, daily notes or project pages. |
 | `init [DIR]` | Choose or create the journal folder. |
 | `stats[!] [DAYS]` | Usage stats. `!` resets them. |

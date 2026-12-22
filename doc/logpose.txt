@@ -1180,6 +1180,17 @@ Sprints and maintenance ~
     It's bookkeeping: `modified:` stays. Preview and [!] as for
     |:Logpose-rename-tag|; files with unsaved changes stop it.
 
+                                                               *:Logpose-undo*
+:Logpose undo[!]
+:Logpose redo[!]
+    Undo the last change to many files, or redo what was undone: renaming
+    or merging a tag, project, person or note, archiving tasks or a
+    project, relinking, moving a meeting or making a doc a lasting note.
+    Changes stack up (the last 20) for the session only; a new change
+    clears what could be redone. A file changed since (or with unsaved
+    changes) is left as it is and named. Shows what it will do and asks;
+    [!] doesn't.
+
                                                              *:Logpose-rename*
 :Logpose rename [{title}]
     Rename the note you're in: its title, its file and every link to it

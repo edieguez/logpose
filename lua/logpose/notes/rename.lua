@@ -187,6 +187,13 @@ end
 ---@param new string
 ---@return string dest, integer links
 function M.apply(root, path, kind, old, new)
+  return require("logpose.undo").batch(("Rename %s → %s"):format(old, vim.trim(new)), function()
+    return M._apply(root, path, kind, old, new)
+  end)
+end
+
+---@return string dest, integer links
+function M._apply(root, path, kind, old, new)
   local buf = fs.find_buf(path)
   if buf and vim.bo[buf].modified then
     error("logpose: the note has unsaved changes; save it first", 0)
