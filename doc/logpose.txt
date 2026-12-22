@@ -895,7 +895,10 @@ when logpose changes anything. For lualine: >lua
 :Logpose [{subcommand}] [args]
     Run a subcommand. <Tab> completes subcommands and arguments. Without
     one, opens a menu of every command, with what it does and your keymap
-    for it (most used first when usage stats are on).
+    for it (most used first when usage stats are on). In a journal note,
+    a Here group comes first with what fits it: `done`, `cancel` in a task,
+    `actions`, `promote` in a meeting, `daily refresh`, `daily copy` in a
+    daily note, `hub`, `doc` on a project page, and so on.
 
     Each subcommand has a `<Plug>(logpose-{subcommand})` mapping. A bang can
     go on either word: `:Logpose! archive` is `:Logpose archive!`.

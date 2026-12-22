@@ -76,6 +76,39 @@ T["menu"]["most used commands come first when usage stats are on"] = function()
   eq({ names[1], names[2] }, { "stats", "board" })
 end
 
+T["menu"]["a Here group comes first with what fits the note you're in"] = function()
+  local function here(path, text)
+    H.write(path, text)
+    child.cmd("edit " .. path)
+    local out = {}
+    for _, e in ipairs(child.lua_get("require('logpose.menu').entries()")) do
+      if e.display:match("^Here · ") then
+        table.insert(out, e.name)
+      end
+    end
+    return out
+  end
+  eq(here(root .. "/tasks/fix.md", '---\ntitle: "Fix"\nstatus: todo\n---\n'), { "done", "cancel", "edit", "promote" })
+  eq(
+    here(root .. "/meetings/2026-10-15 - retro.md", '---\ntype: retro\ndate: 2026-10-15\n---\n'),
+    { "actions", "check", "promote", "edit" }
+  )
+  eq(here(root .. "/daily/daily-2026-10-15.md", "# d\n"), { "daily refresh", "daily copy", "check", "promote" })
+  eq(here(root .. "/projects/acme.md", '---\ntitle: "Acme"\n---\n'), { "hub", "doc", "projects", "edit" })
+  child.cmd("enew")
+  local entries = child.lua_get("require('logpose.menu').entries()")
+  eq(#entries, #child.lua_get("require('logpose.commands').names()")) -- no Here group outside a note
+  -- the Here entries come first, and each command is listed once
+  here(root .. "/tasks/fix.md", '---\ntitle: "Fix"\nstatus: todo\n---\n')
+  entries = child.lua_get("require('logpose.menu').entries()")
+  eq(entries[1].name, "done")
+  local seen = {}
+  for _, e in ipairs(entries) do
+    eq(seen[e.name], nil)
+    seen[e.name] = true
+  end
+end
+
 T["statusline"] = MiniTest.new_set()
 
 T["statusline"]["shows project, work in progress, blockers and the sprint day"] = function()

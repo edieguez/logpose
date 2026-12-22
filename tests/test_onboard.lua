@@ -37,6 +37,7 @@ T[":Logpose init <dir> scaffolds a new journal and saves it"] = function()
   eq(ls(dir), { ".logpose", "daily", "meetings", "tasks" })
   eq(resolve(), { dir, "saved" })
   H.contains(child.notifications()[1].msg, "created a journal at")
+  H.contains(child.notifications()[1].msg, "Try :Logpose daily, or :Logpose for every command")
 end
 
 T["accepts paths with spaces and ~"] = function()

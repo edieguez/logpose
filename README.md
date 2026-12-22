@@ -102,12 +102,25 @@ instead: the same spec with every option, set to its default and explained. Copy
    Settings that only hold on one computer, such as the folders of your repos, can go in a
    [file of their own](#settings-for-each-computer) that you don't version.
 
-3. **Start your day.** `:Logpose daily` opens today's note with your status; `:Logpose board` shows your tasks.
+3. **Start your day.** `:Logpose daily` opens today's note with your status; `:Logpose board`
+   shows your tasks.
+4. **Your first day takes five commands:**
+
+   | When | Run |
+   | --- | --- |
+   | In the morning | `:Logpose daily`: today's note and your status |
+   | Something comes up | `:Logpose capture Fix flaky test`: a task in Backlog |
+   | Working | `:Logpose board`: move cards with `H` `L`, finish them with `x` |
+   | In a meeting | `:Logpose meeting retro`: the note, with last time's open action items |
+   | Looking for something | `:Logpose find`: search the journal |
+
+   Everything else is one key away: `:Logpose` on its own, or `?` on any screen.
 
 > [!TIP]
 > Not sure what a command is called? `:Logpose` on its own opens a menu of every command, with
-> what it does and the key you mapped to it. `:checkhealth logpose` shows which journal, project
-> and sprint logpose sees.
+> what it does and the key you mapped to it. In a note, a **Here** group comes first with what fits
+> it (in a task: done, cancel; in a meeting: action items, promote). `:checkhealth logpose` shows
+> which journal, project and sprint logpose sees.
 
 ## Tasks, notes and to-dos
 

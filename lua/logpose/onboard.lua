@@ -51,10 +51,13 @@ end
 function M.run(dir, on_done)
   local root, scaffolded = M.init(dir)
   local short = vim.fn.fnamemodify(root, ":~")
+  -- where to go next, once: the first command to run, and where every other one is
+  local next_step = ". Try :Logpose daily, or :Logpose for every command"
+  local ui = require("logpose.util.ui")
   if scaffolded then
-    require("logpose.util.ui").notify(("logpose: created a journal at %s"):format(short), vim.log.levels.INFO)
+    ui.notify(("logpose: created a journal at %s%s"):format(short, next_step), vim.log.levels.INFO)
   else
-    require("logpose.util.ui").notify(("logpose: using %s as the journal"):format(short), vim.log.levels.INFO)
+    ui.notify(("logpose: using %s as the journal%s"):format(short, next_step), vim.log.levels.INFO)
   end
   local configured = config.get().root
   if configured and fs.normalize(configured):gsub("/+$", "") ~= root then
