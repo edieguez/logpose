@@ -64,15 +64,21 @@ function M.open(opts)
   local function text()
     return vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or ""
   end
+  -- the filter applied: the text with mistyped fields corrected (`check_fields`)
+  local fixed, unknown = opts.text or "", {}
   local function status(msg)
     if not vim.api.nvim_win_is_valid(win) then
       return
     end
-    local _, skipped = query.parse(query.split(text()), nil, true)
+    local _, skipped = query.parse(query.split(fixed), nil, true)
     local parts = {}
     if msg and msg ~= "" then
       table.insert(parts, msg)
+      if msg:match("^0 ") then
+        table.insert(parts, "nothing matches")
+      end
     end
+    vim.list_extend(parts, filter.describe_unknown(unknown, true))
     if #skipped > 0 then
       table.insert(parts, "ignored: " .. table.concat(skipped, " "))
     end
@@ -89,7 +95,8 @@ function M.open(opts)
   end
   local function apply()
     pending = nil
-    local ok, msg = pcall(opts.on_change, text())
+    fixed, unknown = filter.check_fields(text(), opts.root)
+    local ok, msg = pcall(opts.on_change, fixed)
     status(ok and msg or nil)
   end
   local function schedule_apply()
@@ -184,7 +191,7 @@ function M.open(opts)
     if vim.fn.pumvisible() == 1 then
       vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<C-e>", true, false, true), "n", false)
     end
-    finish(vim.trim(text()))
+    finish(vim.trim((filter.check_fields(text(), opts.root))))
   end)
   map("i", "<Esc>", function()
     if vim.fn.pumvisible() == 1 then
@@ -204,6 +211,9 @@ function M.open(opts)
     if vim.fn.pumvisible() == 1 then
       return "<C-n>"
     end
+    if filter.check_fields(text(), opts.root) ~= text() then
+      return "<Cmd>lua require('logpose.filter.bar')._fix()<CR>" -- the corrections, in the text
+    end
     return "<Cmd>lua require('logpose.filter.bar')._popup(true)<CR>"
   end, true)
   map("i", "<S-Tab>", function()
@@ -213,6 +223,11 @@ function M.open(opts)
     require("logpose.util.help").open("Filters", filter.cheatsheet_lines())
   end)
   M._popup = popup
+  M._fix = function()
+    local new = filter.check_fields(text(), opts.root)
+    vim.api.nvim_buf_set_lines(buf, 0, 1, false, { new })
+    vim.api.nvim_win_set_cursor(win, { 1, #new })
+  end
 
   if (opts.text or "") == "" then
     vim.api.nvim_create_autocmd("InsertEnter", {

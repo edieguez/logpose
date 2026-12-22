@@ -318,6 +318,19 @@ function M.find_command(opts)
   end
   query.parse(args) -- validate before any prompt
   config.with_root(ui.safely(function(root)
+    -- a mistyped field (`projct:`) is corrected, and said so
+    local filter = require("logpose.filter")
+    local unknown = {}
+    for i, arg in ipairs(args) do
+      if not arg:find("%s") then -- one word: a quoted value stays as it is
+        local fixed, u = filter.check_fields(arg, root)
+        args[i] = fixed
+        vim.list_extend(unknown, u)
+      end
+    end
+    if #unknown > 0 then
+      ui.notify("logpose: " .. table.concat(filter.describe_unknown(unknown), " · "), vim.log.levels.WARN)
+    end
     M.find(root, scope, args)
   end))
 end

@@ -608,13 +608,15 @@ types, projects, tags, people, dates like `today` or `-7d`).
 
 | Key | Does |
 |---|---|
-| `<Tab>` | Complete (and open the menu between words, where it stays shut). |
+| `<Tab>` | Complete (and open the menu between words, where it stays shut); with a mistyped field, put the correction in the text. |
 | `<CR>` | Keep the filter. |
 | `<Esc>` | Put the old filter back. |
 | `<F1>` | The filter cheat sheet. |
 
-The bar's right end counts what matches and names any word it ignored (a half-typed
-`since:2026-1`, say). `?` on a list shows its keys and the same cheat sheet; `:Logpose find`
+The bar's right end counts what matches (and says when nothing does) and names any word it
+ignored (a half-typed `since:2026-1`, say). A field no note has is taken as a typo: the closest
+name is used instead (`tpye:retro` filters `type:retro`) and the bar says `tpye → type`; with
+nothing close, it says `no note has this field`. `:Logpose find` corrects and warns the same way. `?` on a list shows its keys and the same cheat sheet; `:Logpose find`
 completes filter values on the command line too.
 
 ## Projects

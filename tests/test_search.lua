@@ -73,6 +73,13 @@ T["find meetings by project, newest first"] = function()
   eq(vim.fs.basename(child.api.nvim_buf_get_name(0)), "2026-10-14 - retro.md")
 end
 
+T["find corrects a mistyped field and says so"] = function()
+  select_picks("Retro")
+  child.cmd("Logpose find meetings projct:acme")
+  eq(offered()[1].prompt, "Meetings project:acme")
+  H.contains(child.notifications()[1].msg, "projct → project")
+end
+
 T["find notes (default scope) sorts by date and leaves tasks out"] = function()
   select_picks()
   child.cmd("Logpose find")

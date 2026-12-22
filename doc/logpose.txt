@@ -438,7 +438,11 @@ types, projects, tags, people, dates such as `today` or `-7d`). <Tab>
 completes, <CR> keeps the filter, <Esc> restores the old one, <F1> shows the
 cheat sheet. The menu opens while you type a word and stays shut between
 words (<Tab> opens it). The bar's right end counts the matches and names
-ignored words.
+ignored words. A field no note has and the filter doesn't know is a typo:
+the closest name is used instead (`tpye:retro` filters `type:retro`), the
+bar says `tpye → type`, and <Tab> puts the correction in the text; with
+nothing close, it says `no note has this field`. |:Logpose-find| corrects
+and warns the same way.
 
 The notes list adds `P` (a project doc becomes a lasting note,
 |logpose-docs|), `R` (rename the note: its title, file and links,

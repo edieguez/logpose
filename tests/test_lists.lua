@@ -251,6 +251,39 @@ T["meetings"]["? shows the keys and the filter cheat sheet"] = function()
   eq(child.bo.filetype, "logpose-meetings")
 end
 
+T["a mistyped field is corrected, and the bar says so; Tab fixes the text"] = function()
+  local function check(text)
+    return child.lua_get(("{ require('logpose.filter').check_fields(%q) }"):format(text))
+  end
+  -- a built-in filter, a field the notes use, a typo of each, and one with nothing close
+  eq(check("type:retro room:lis"), { "type:retro room:lis", {} })
+  eq(check("tpye:retro -rom:lis"), {
+    "type:retro -room:lis",
+    { { key = "tpye", fix = "type" }, { key = "rom", fix = "room" } },
+  })
+  eq(check("zzqx:1"), { "zzqx:1", { { key = "zzqx" } } })
+  eq(check("https://example.com"), { "https://example.com", {} }) -- a URL isn't a field
+
+  child.cmd("Logpose meetings")
+  child.type_keys("/", "tpye:retro")
+  vim.loop.sleep(120)
+  local status = function()
+    return child.lua_get("require('logpose.filter.bar').status[vim.api.nvim_get_current_win()]")
+  end
+  H.contains(status(), "1 meeting") -- applied as type:retro
+  H.contains(status(), "tpye → type · Tab fixes it")
+  child.type_keys("<C-e>", "<Tab>")
+  eq(child.api.nvim_get_current_line(), "type:retro")
+  child.cmd("normal! cc")
+  child.type_keys("zzqx:1")
+  vim.loop.sleep(120)
+  H.contains(status(), "zzqx: no note has this field")
+  H.contains(status(), "nothing matches")
+  child.cmd("normal! cc")
+  child.type_keys("tpye:retro", "<CR>")
+  H.contains(bar(), "type:retro") -- <CR> keeps the corrected filter
+end
+
 T["filter completion knows the journal"] = function()
   local function words(token)
     return child.lua_get(

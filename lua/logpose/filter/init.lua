@@ -158,6 +158,97 @@ local function field_values(items, key)
   return out
 end
 
+--- Field names the filter language knows itself (`query.lua`), besides the notes' own fields.
+M.BUILTIN = {}
+for _, k in ipairs({
+  "project", "p", "tag", "tags", "type", "since", "until", "week", "sprint", "section", "person",
+  "status", "has", "no", "title", "text", "assignee", "attendees", "with", "stakeholders",
+  "date", "due", "scheduled", "done", "created", "started", "modified",
+}) do
+  M.BUILTIN[k] = true
+end
+
+--- Edits between two words (a swap of two letters counts as one).
+---@param a string
+---@param b string
+---@return integer
+local function distance(a, b)
+  local d = {}
+  for i = 0, #a do
+    d[i] = { [0] = i }
+  end
+  for j = 0, #b do
+    d[0][j] = j
+  end
+  for i = 1, #a do
+    for j = 1, #b do
+      local cost = a:sub(i, i) == b:sub(j, j) and 0 or 1
+      d[i][j] = math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+      if i > 1 and j > 1 and a:sub(i, i) == b:sub(j - 1, j - 1) and a:sub(i - 1, i - 1) == b:sub(j, j) then
+        d[i][j] = math.min(d[i][j], d[i - 2][j - 2] + 1)
+      end
+    end
+  end
+  return d[#a][#b]
+end
+
+--- Fields in `text` that no note has and the filter language doesn't know (a typo: `statsu:`
+--- matches nothing). Each gets the closest known name when one is near; the text comes back
+--- with those corrected, to apply instead.
+---@param text string
+---@param root? string
+---@return string fixed, { key: string, fix?: string }[] unknown
+function M.check_fields(text, root)
+  root = root or config.resolve_root()
+  local items = root and require("logpose.index").build(root) or {}
+  local known = vim.deepcopy(M.BUILTIN)
+  local names = vim.tbl_keys(M.BUILTIN)
+  table.sort(names)
+  for _, k in ipairs(field_keys(items)) do
+    if not known[k] then
+      known[k] = true
+      table.insert(names, k)
+    end
+  end
+  local unknown, seen = {}, {}
+  local fixed = " " .. text
+  for _, arg in ipairs(require("logpose.query").split(text)) do
+    local key, op, value = arg:match("^%-?([%a_][%w_%-]*)([:<>]=?)(.*)$")
+    if key and not value:match("^//") and not known[key:lower()] and not seen[key] then
+      seen[key] = true
+      local best, best_d = nil, #key <= 4 and 1 or 2
+      for _, name in ipairs(names) do
+        local d = distance(key:lower(), name)
+        if d <= best_d and (not best or d < distance(key:lower(), best)) then
+          best = name
+        end
+      end
+      table.insert(unknown, { key = key, fix = best })
+      if best then
+        local pat = "([%s%(%-])" .. vim.pesc(key) .. vim.pesc(op)
+        fixed = fixed:gsub(pat, "%1" .. best:gsub("%%", "%%%%") .. op)
+      end
+    end
+  end
+  return fixed:sub(2), unknown
+end
+
+--- What the bar and `:Logpose find` say about `check_fields`' unknown fields.
+---@param unknown { key: string, fix?: string }[]
+---@param tab? boolean the bar: Tab puts the corrections in the text
+---@return string[]
+function M.describe_unknown(unknown, tab)
+  local out = {}
+  for _, u in ipairs(unknown) do
+    table.insert(
+      out,
+      u.fix and (("%s → %s"):format(u.key, u.fix) .. (tab and " · Tab fixes it" or ""))
+        or ("%s: no note has this field"):format(u.key)
+    )
+  end
+  return out
+end
+
 --- A value as typed: quoted when it has spaces.
 ---@param v string
 ---@return string
