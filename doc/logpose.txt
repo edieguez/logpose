@@ -976,7 +976,9 @@ To-dos ~
     [range]; when they're all checked already, uncheck them. Other lines
     are skipped. `<Plug>(logpose-check)` works in visual mode too. The buffer
     is edited, so |u| undoes it. A to-do made into a task brings its task
-    along (|logpose-todo-sync|).
+    along (|logpose-todo-sync|). `<Plug>(logpose-check-or-done)` (the `x`
+    key of the key set) checks off the to-do on the line, and off a to-do
+    in a task file runs |:Logpose-done| instead.
 
                                                             *:Logpose-promote*
 :[range]Logpose promote
@@ -1318,7 +1320,8 @@ you have mapped yourself are never replaced.
   <leader>jX  task done             <leader>jt  open tasks
 
   To-dos
-  <leader>jx  check off (normal, visual)
+  <leader>jx  check off (normal, visual); off a to-do in a task file,
+              the task done (`<Plug>(logpose-check-or-done)`)
   <leader>jp  make it a task        <leader>jo  open to-dos
   <leader>ja  meeting action items
 

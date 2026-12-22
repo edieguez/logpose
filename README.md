@@ -1303,7 +1303,7 @@ and it never replaces a key you've mapped yourself.
 
 | To-dos | Action |
 |---|---|
-| `<leader>jx` | check off (normal and visual) |
+| `<leader>jx` | check off (normal and visual); off a to-do in a task file, the task done |
 | `<leader>jp` | make it a task |
 | `<leader>jo` | open to-dos |
 | `<leader>ja` | meeting action items |

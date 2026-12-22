@@ -245,6 +245,10 @@ function M.create()
       end,
     })
   end
+  -- not a command: a key that checks off the to-do on the line, or else finishes the task you're in
+  vim.keymap.set("n", "<Plug>(logpose-check-or-done)", function()
+    require("logpose.todos").check_or_done()
+  end, { desc = "logpose: check off the to-do on this line, or move the task you're in to Done", silent = true })
   vim.api.nvim_create_user_command("Logpose", M.dispatch, {
     nargs = "*",
     bang = true,

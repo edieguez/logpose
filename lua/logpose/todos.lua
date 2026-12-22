@@ -121,11 +121,18 @@ function M.check_command(opts)
   local root = #changes > 0 and require("logpose.config").resolve_root()
   local file = vim.api.nvim_buf_get_name(buf)
   local parts = {}
-  if r.checked > 0 then
-    table.insert(parts, todos(r.checked) .. " checked")
-  end
-  if r.unchecked > 0 then
-    table.insert(parts, todos(r.unchecked) .. " unchecked")
+  if r.checked + r.unchecked == 1 then
+    -- one to-do: say which, so a slip (the task instead of the to-do) shows at once
+    local row = next(r.rows)
+    local t = M.parse(vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1] or "")
+    table.insert(parts, ("to-do %s: %s"):format(r.checked == 1 and "checked" or "unchecked", t and t.text or ""))
+  else
+    if r.checked > 0 then
+      table.insert(parts, todos(r.checked) .. " checked")
+    end
+    if r.unchecked > 0 then
+      table.insert(parts, todos(r.unchecked) .. " unchecked")
+    end
   end
   if r.skipped > 0 then
     table.insert(parts, ("skipped %d other line%s"):format(r.skipped, r.skipped == 1 and "" or "s"))
@@ -134,6 +141,22 @@ function M.check_command(opts)
   if root and file ~= "" then
     local fs = require("logpose.util.fs")
     require("logpose.sync").todos_changed(root, fs.in_root(file, root) or fs.normalize(file), changes)
+  end
+end
+
+--- One key for "it's done": the to-do on the cursor line is checked off (`:Logpose check`); off a
+--- to-do, in a task file, the task moves to Done (`:Logpose done`); anywhere else, `check` says
+--- there's no to-do here.
+function M.check_or_done()
+  local config = require("logpose.config")
+  local fs = require("logpose.util.fs")
+  local name = vim.api.nvim_buf_get_name(0)
+  local root = name ~= "" and not M.parse(vim.api.nvim_get_current_line()) and config.resolve_root()
+  local path = root and fs.in_root(name, root)
+  if path and require("logpose.taskfile").is_task_file(path, root) then
+    vim.cmd("Logpose done")
+  else
+    vim.cmd("Logpose check")
   end
 end
 

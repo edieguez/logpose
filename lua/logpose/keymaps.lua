@@ -27,7 +27,8 @@ M.MAPS = {
   { "X", "n", "<Plug>(logpose-done)", "Task: done" },
   { "t", "n", "<cmd>Logpose find tasks open<cr>", "Tasks: open" },
   -- to-dos (checkboxes in notes)
-  { "x", { "n", "x" }, "<Plug>(logpose-check)", "To-do: check off" },
+  { "x", "n", "<Plug>(logpose-check-or-done)", "To-do: check off (else the task: done)" },
+  { "x", "x", "<Plug>(logpose-check)", "To-do: check off" },
   { "p", "n", "<Plug>(logpose-promote)", "To-do: make it a task" },
   { "o", "n", "<cmd>Logpose find todos open<cr>", "To-dos: open" },
   { "a", "n", "<Plug>(logpose-actions)", "To-dos: meeting action items" },

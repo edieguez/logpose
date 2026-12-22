@@ -328,10 +328,12 @@ function M.done_command(_)
       error("logpose: :Logpose done works in a task file (a to-do is checked off with :Logpose check)", 0)
     end
     local done = config.get().board.done
+    -- the task's title, so a slip (the task instead of a to-do) shows at once
+    local title = taskfile.parse(path, fs.current_lines(path) or {}, root).title
     if taskfile.set_status(path, done) then
-      ui.notify("logpose: moved to " .. taskfile.label(done), vim.log.levels.INFO)
+      ui.notify(("logpose: %s moved to %s"):format(title, taskfile.label(done)), vim.log.levels.INFO)
     else
-      ui.notify("logpose: already " .. taskfile.label(done), vim.log.levels.INFO)
+      ui.notify(("logpose: %s is already %s"):format(title, taskfile.label(done)), vim.log.levels.INFO)
     end
   end))
 end

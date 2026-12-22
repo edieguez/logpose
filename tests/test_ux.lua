@@ -38,12 +38,35 @@ T["keymaps"]["keymaps = true installs <leader>j… without touching your own map
   setup("{ keymaps = true }")
   eq(child.fn.maparg(" jd", "n"), "<Plug>(logpose-daily)")
   eq(child.fn.maparg(" jx", "x"), "<Plug>(logpose-check)") -- to-dos: check off
+  eq(child.fn.maparg(" jx", "n"), "<Plug>(logpose-check-or-done)") -- the to-do, or the task
   eq(child.fn.maparg(" jX", "n"), "<Plug>(logpose-done)") -- tasks: done
   eq(child.fn.maparg(" jj", "n"), "<Cmd>Logpose<CR>")
   eq(child.fn.maparg(" jk", "n"), ":echo 'mine'<CR>") -- left alone
   eq(child.lua_get("vim.fn.maparg(' jd', 'n', false, true).desc"), "Note: daily")
   setup("{ keymaps = { prefix = '<leader>n' } }")
   eq(child.fn.maparg(" nd", "n"), "<Plug>(logpose-daily)")
+end
+
+T["keymaps"]["jx checks off the to-do on the line, or else finishes the task you're in"] = function()
+  setup("{ keymaps = true }")
+  local task = root .. "/tasks/fix-flaky-test.md"
+  H.write(task, '---\ntitle: "Fix flaky test"\nstatus: in-progress\n---\n## Context\n\n- [ ] call Ana\n')
+  child.cmd("edit " .. task)
+  child.api.nvim_win_set_cursor(0, { 7, 0 })
+  child.type_keys(" jx") -- on a to-do: only the to-do
+  eq(child.api.nvim_buf_get_lines(0, 6, 7, false), { "- [x] call Ana" })
+  H.contains(H.read(task), "status: in-progress")
+  H.contains(child.notifications()[#child.notifications()].msg, "to-do checked: call Ana")
+  child.cmd("write")
+  child.api.nvim_win_set_cursor(0, { 5, 0 })
+  child.type_keys(" jx") -- elsewhere in a task file: the task
+  H.contains(H.read(task), "status: done")
+  H.contains(child.notifications()[#child.notifications()].msg, "Fix flaky test moved to Done")
+  -- in a note, off a to-do: the to-do's own error
+  H.write(root .. "/daily/daily-2026-10-16.md", "# d\n")
+  child.cmd("edit " .. root .. "/daily/daily-2026-10-16.md")
+  child.type_keys(" jx")
+  H.contains(child.notifications()[#child.notifications()].msg, "no to-do here")
 end
 
 T["notifications carry a title; the prefix goes when a notifier shows titles"] = function()

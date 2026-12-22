@@ -375,9 +375,9 @@ T["done moves the task you're in to Done"] = function()
   child.cmd("edit " .. path)
   child.cmd("Logpose done")
   eq(fm(path).status, "done")
-  H.contains(child.notifications()[1].msg, "moved to Done")
+  H.contains(child.notifications()[1].msg, "Finish me moved to Done")
   child.cmd("Logpose done")
-  H.contains(child.notifications()[2].msg, "already Done")
+  H.contains(child.notifications()[2].msg, "Finish me is already Done")
 end
 
 T["promote turns a to-do into a linked task"] = function()

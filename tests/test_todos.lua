@@ -46,10 +46,10 @@ T["check"]["checks off the to-do on the line, and again unchecks it; u undoes"] 
   child.api.nvim_win_set_cursor(0, { 3, 0 })
   child.cmd("Logpose check")
   eq(buf_lines()[3], "- [x] review PR")
-  H.contains(child.notifications()[1].msg, "1 to-do checked")
+  H.contains(child.notifications()[1].msg, "to-do checked: review PR")
   child.cmd("Logpose check")
   eq(buf_lines()[3], "- [ ] review PR")
-  H.contains(child.notifications()[2].msg, "1 to-do unchecked")
+  H.contains(child.notifications()[2].msg, "to-do unchecked: review PR")
   child.type_keys("u")
   eq(buf_lines()[3], "- [x] review PR")
 end
