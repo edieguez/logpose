@@ -96,14 +96,22 @@ T[":Logpose project-page"] = function()
 end
 
 T[":Logpose project-page asks before creating a missing project page"] = function()
-  child.lua("_G.asked = {}; vim.ui.select = function(items, o, cb) table.insert(_G.asked, o.prompt); cb('No') end")
+  child.lua([[
+    _G.asked = {}
+    vim.ui.select = function(items, o, cb)
+      table.insert(_G.asked, o.prompt)
+      _G.choices = items
+      cb('Cancel')
+    end
+  ]])
   child.cmd("Logpose project-page Nope")
   eq(vim.fn.filereadable(root .. "/projects/nope.md"), 0)
+  eq(child.lua_get("_G.choices"), { "Create", "Cancel" })
   eq(#child.lua_get("_G.asked"), 1)
-  child.lua("vim.ui.select = function(items, _, cb) cb('Yes') end")
+  child.lua("vim.ui.select = function(items, _, cb) cb('Create') end")
   child.cmd("Logpose project-page Nope")
   eq(vim.fn.filereadable(root .. "/projects/nope.md"), 1)
-  child.lua("_G.asked = {}; vim.ui.select = function(items, o, cb) table.insert(_G.asked, 1); cb('No') end")
+  child.lua("_G.asked = {}; vim.ui.select = function(items, o, cb) table.insert(_G.asked, 1); cb('Cancel') end")
   child.cmd("Logpose project-page Nope") -- exists now: opens without asking
   eq(child.lua_get("#_G.asked"), 0)
 end

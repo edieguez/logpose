@@ -553,17 +553,25 @@ M.command = lists.command_for(M)
 function M.person_command(opts)
   local name = vim.trim(table.concat(opts.args, " "))
   config.with_root(ui.safely(function(root)
-    local people = require("logpose.people")
-    local p = name ~= "" and people.find(people.known(root), name) or nil
-    if p and p.page then
-      vim.cmd.edit(vim.fn.fnameescape(p.page))
-      return
-    end
-    require("logpose.edit").open_new_note(root, "person", {
-      name = p and p.name or (name ~= "" and name or nil),
-      project = require("logpose.project").resolve(root),
-    })
+    M.open_person(root, name)
   end))
+end
+
+--- Open `name`'s page; when they have none, the new-person form with the name and the active
+--- project filled in. Used by `:Logpose person` and by `gx` on a name.
+---@param root string
+---@param name? string
+function M.open_person(root, name)
+  local people = require("logpose.people")
+  local p = name and name ~= "" and people.find(people.known(root), name) or nil
+  if p and p.page then
+    vim.cmd.edit(vim.fn.fnameescape(p.page))
+    return
+  end
+  require("logpose.edit").open_new_note(root, "person", {
+    name = p and p.name or (name ~= "" and name or nil),
+    project = require("logpose.project").resolve(root),
+  })
 end
 
 --- Completion: handles (`ana-lopez`), which the command line takes as one word.

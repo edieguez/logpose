@@ -151,10 +151,10 @@ local function open_or_confirm(root, name)
     return M.project_page(root, name)
   end
   vim.ui.select(
-    { "Yes", "No" },
+    { "Create", "Cancel" },
     { prompt = ("No project page for %q. Create it?"):format(name) },
     ui.safely(function(choice)
-      if choice == "Yes" then
+      if choice == "Create" then
         M.project_page(root, name)
       end
     end)

@@ -142,13 +142,9 @@ function M.gx()
     -- a person (an @mention, an attendee): their page, when they have one
     local people = require("logpose.people")
     local name = people.at(buf, vim.api.nvim_win_get_cursor(0)[1], col)
-    local p = name and people.find(people.known(root), name)
-    if p and p.page then
-      vim.cmd.edit(vim.fn.fnameescape(p.page))
-      return
-    elseif name then
-      -- nobody by that name yet: the new-person form, with the name filled in
-      require("logpose.edit").open_new_note(root, "person", { name = p and p.name or name })
+    if name then
+      -- their page, or (nobody by that name yet) the new-person form with the name filled in
+      require("logpose.lists.people").open_person(root, name)
       return
     end
   end

@@ -246,10 +246,13 @@ T["gx on an @mention, a plain username or an attendee opens their page"] = funct
   eq(gx(8, 14), "ana-lopez.md") -- on @ana
   eq(gx(10, 14), "ana-lopez.md") -- plain "ana"
   eq(gx(6, 13), "ana-lopez.md") -- attendees: [Ana, …]
-  -- Bob Smith: no page yet, so the new-person form opens with the name filled in
+  -- Bob Smith: no page yet, so the new-person form opens with the name and the project filled in
+  child.cmd("Logpose project acme")
   gx(6, 19)
   eq(child.bo.filetype, "logpose-edit")
-  H.contains(table.concat(child.api.nvim_buf_get_lines(0, 0, -1, false), "\n"), "Bob Smith")
+  local form = table.concat(child.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+  H.contains(form, "Bob Smith")
+  H.contains(form, "acme")
 end
 
 T["a task's assignee and stakeholders: gx opens their page, rename rewrites them"] = function()
