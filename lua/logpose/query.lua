@@ -71,12 +71,26 @@ local function day_range(s, today)
   return nil
 end
 
---- Does a value look like a date (full, partial or relative)?
+--- Does a value look like a date (full, partial or relative)? Only these forms: a field that
+--- isn't a date (`room:fri`) keeps its words.
 ---@param s string
 ---@param today string
 ---@return boolean
 local function is_date(s, today)
   return day_range(s, today) ~= nil
+end
+
+--- `day_range`, and dates in words for date fields (`when.range`): `next 7 days`, `this week`,
+--- `next-fri`, `eom`.
+---@param s string
+---@param today string
+---@return string? first, string? last
+local function date_range(s, today)
+  local first, last = day_range(s, today)
+  if first then
+    return first, last
+  end
+  return require("logpose.util.when").range(s, today)
 end
 
 --- Tokens of a typed query: words, `(`, `)`, with "quoted text" kept together.
@@ -294,6 +308,23 @@ local function atom(arg, today)
       end)
     elseif arg == "mine" then
       return node(mine())
+    elseif arg == "overdue" then
+      -- open tasks past their due day
+      return node(function(it)
+        return it.kind == "task"
+          and it.due ~= nil
+          and it.due < today
+          and not require("logpose.taskfile").is_closed(it.status)
+      end)
+    elseif arg == "recurring" then
+      return node(function(it)
+        return it.kind == "task" and (values_of(it, "repeat")[1] or "") ~= ""
+      end)
+    elseif arg == "no-date" or arg == "no date" or arg == "undated" then
+      -- tasks with neither a due nor a scheduled day
+      return node(function(it)
+        return it.kind == "task" and not it.due and not it.scheduled
+      end)
     elseif arg == "unassigned" then
       return node(function(it)
         return it.kind == "task" and it.assignee == nil
@@ -324,7 +355,7 @@ local function atom(arg, today)
         return (it.type and it.type:lower() == t) or it.file_type == t or (t == "note" and it.kind == "note")
       end)
     elseif key == "since" or key == "until" then
-      local d = date.resolve(value, today)
+      local d = date_range(value, today)
       if not d then
         error(("logpose: %s: needs a date (YYYY-MM-DD, today, -7d…), got %q"):format(key, value), 0)
       end
@@ -412,15 +443,15 @@ local function atom(arg, today)
   local want_date
   local from, to = value:match("^(.-)%.%.(.+)$")
   if from and op == ":" then
-    local f = from ~= "" and day_range(from, today) or "0000-01-01"
-    local _, t = day_range(to, today)
+    local f = from ~= "" and date_range(from, today) or "0000-01-01"
+    local _, t = date_range(to, today)
     if not f or not t then
       error(("logpose: %s: needs a range of dates, like 2026-10-01..2026-10-15"):format(key), 0)
     end
     want_date = { from = f, to = t }
   -- outside date fields, a bare number (score>=2000) is a number, not a year
   elseif DATE_FIELDS[key] ~= nil or (is_date(value, today) and not value:match("^%d+$")) then
-    local first, last = day_range(value, today)
+    local first, last = date_range(value, today)
     if not first then
       error(("logpose: %s: needs a date (YYYY-MM-DD, 2026-10, today, -7d…), got %q"):format(key, value), 0)
     end
@@ -444,7 +475,13 @@ end
 ---@return logpose.Query q, string[] skipped
 function M.parse(args, today, lenient)
   today = today or date.today()
-  local tokens = tokenize(table.concat(args or {}, " "))
+  -- an argument with spaces is one word (split from `"next 7 days"`): quoted again to join them
+  local tokens = tokenize(table.concat(
+    vim.tbl_map(function(a)
+      return (a:find("%s") and not a:find('"')) and ('"' .. a .. '"') or a
+    end, args or {}),
+    " "
+  ))
   local skipped = {}
   local pos = 1
   local TRUE = { op = "true" }

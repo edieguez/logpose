@@ -64,7 +64,7 @@ function M.build(root, today)
     if it.kind == "task" and not it.archived and not require("logpose.taskfile").is_closed(it.status) and it.due then
       local days = date.diff_days(today, it.due)
       if days <= 3 then
-        local w = date.due(it.due, today)
+        local w = date.due(it.due, today) .. (it.due_time and (" " .. it.due_time) or "")
         table.insert(
           due,
           { text = ("- %s  (%s)%s"):format(it.text, w, proj(it)), file = it.file, lnum = 1, due = it.due }
@@ -128,7 +128,8 @@ function M.build(root, today)
     then
       local days = date.diff_days(today, it.scheduled)
       if days <= 7 then
-        local when = days < 0 and ("was " .. date.relative(it.scheduled, today)) or date.relative(it.scheduled, today)
+        local when = (days < 0 and ("was " .. date.relative(it.scheduled, today)) or date.relative(it.scheduled, today))
+          .. (it.scheduled_time and (" " .. it.scheduled_time) or "")
         table.insert(scheduled, {
           text = ("- %s  (%s)%s"):format(it.text, when, proj(it)),
           file = it.file,

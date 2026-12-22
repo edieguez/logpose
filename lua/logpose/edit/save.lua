@@ -94,6 +94,15 @@ function M.move_meeting(root, path, from, to)
   return dest
 end
 
+--- The day a repeat starts on (its first from today), with its time.
+---@param text string
+---@return string?
+local function repeat_start(text)
+  local when = require("logpose.util.when")
+  local rule = when.parse_repeat(text)
+  return rule and require("logpose.taskfile").when_value(when.first(rule), rule.time) or nil
+end
+
 --- Create a task from a new-task form's values. Returns its path.
 ---@param root string
 ---@param v table<string, any>  checked values (`context` goes under `## Context`)
@@ -110,7 +119,8 @@ function M.create(root, v)
     stakeholders = type(v.stakeholders) == "table" and v.stakeholders or nil,
     tags = type(v.tags) == "table" and v.tags or {},
     due = str(v.due),
-    scheduled = str(v.scheduled),
+    scheduled = str(v.scheduled) or (str(v["repeat"]) and repeat_start(v["repeat"])),
+    ["repeat"] = str(v["repeat"]),
     body = str(v.context) and { v.context } or nil,
   })
   if str(v.blocked) then

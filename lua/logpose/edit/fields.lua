@@ -9,7 +9,7 @@ local M = {}
 
 --- Fields offered per note type, in order (keys a note already has are shown too).
 M.FIELDS = {
-  task = { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "scheduled", "blocked" },
+  task = { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "scheduled", "repeat", "blocked" },
   meeting = { "title", "type", "date", "project", "attendees", "tags" },
   project = { "title", "description", "stakeholders", "paths", "color" },
   topic = { "title", "project", "tags" },
@@ -33,8 +33,19 @@ function M.fields_for(kind)
 end
 
 --- Fields of a new task (`context` is a line under `## Context`, not frontmatter).
-M.NEW_FIELDS =
-  { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "scheduled", "blocked", "context" }
+M.NEW_FIELDS = {
+  "title",
+  "status",
+  "project",
+  "assignee",
+  "stakeholders",
+  "tags",
+  "due",
+  "scheduled",
+  "repeat",
+  "blocked",
+  "context",
+}
 
 --- Fields of a new note, per kind. A new meeting's `title` follows its type: empty for the
 --- type's own ("Retro"), or the answer to what the type asks (a 1:1's person).
@@ -75,9 +86,10 @@ M.HINTS = {
   status = "<CR> to pick · <C-a>/<C-x> to cycle",
   project = "<CR> to pick, or type a name",
   tags = "comma-separated · <Tab> completes",
-  due = "today, fri, +3d, 2026-10-30",
+  due = "fri, next fri 5pm, in 3 days, eom, dec 25",
   date = "today, -1d, 2026-10-14",
-  scheduled = "today, fri, +3d, 2026-10-30",
+  scheduled = "tomorrow 9am, fri, next week, the 15th",
+  ["repeat"] = "every monday, every 2 weeks, every 15th, every weekday 9am",
   blocked = "what it's waiting on (empty: not blocked)",
   cancelled = "why it was dropped (empty: no reason)",
   attendees = "names, comma-separated · <Tab> completes",
@@ -354,6 +366,10 @@ end
 ---@return string
 function M.describe_date(iso, key)
   local today = date.today()
+  local day, time = iso:match("^(%d%d%d%d%-%d%d%-%d%d)T(%d%d:%d%d)$")
+  if day then
+    return M.describe_date(day, key):gsub(" · ", " " .. time .. " · ", 1)
+  end
   local rel = key == "due" and (date.due(iso, today))
     or key == "scheduled" and ("scheduled " .. date.relative(iso, today))
     or date.relative(iso, today)
@@ -460,11 +476,26 @@ function M.check(kind, key, text, ctx)
     end
     return slug, nil, #notes > 0 and table.concat(notes, " · ") or nil
   elseif M.DATES[key] then
-    local iso = (key == "due" and date.resolve_due or date.resolve)(text)
+    -- in words, as Todoist reads them (`when.parse`); due and scheduled keep a time
+    local r = require("logpose.util.when").parse(text)
+    local iso = r and r.date or (key == "due" and date.resolve_due or date.resolve)(text)
     if not iso then
       return text, "not a date: try " .. M.HINTS[key]
     end
+    if r and r.time then
+      if key == "date" then
+        return text, "a day, without a time"
+      end
+      iso = iso .. "T" .. r.time
+    end
     return iso, nil, M.describe_date(iso, key)
+  elseif key == "repeat" then
+    local when = require("logpose.util.when")
+    local rule = when.parse_repeat(text)
+    if not rule then
+      return text, "not a repeat: try " .. M.HINTS["repeat"]
+    end
+    return text, nil, ("%s · next %s"):format(when.describe(rule), date.short(when.first(rule)))
   elseif key == "type" and kind == "meeting" then
     local spec = config.get().meeting_types[text]
     if not spec then

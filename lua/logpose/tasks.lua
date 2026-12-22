@@ -65,7 +65,7 @@ end
 function M.capture_file(text, root, project, open, source)
   local taskfile = require("logpose.taskfile")
   local rest, assignee, stakeholders = M.take_people(text, root)
-  local title, tags, due, scheduled, explicit, unread = taskfile.from_text(rest)
+  local title, tags, due, scheduled, explicit, unread, extra = taskfile.from_text(rest)
   if explicit ~= nil then
     project, source = explicit or nil, nil
   end
@@ -80,7 +80,10 @@ function M.capture_file(text, root, project, open, source)
     stakeholders = stakeholders,
     tags = tags,
     due = due,
+    due_time = extra.due_time,
     scheduled = scheduled,
+    scheduled_time = extra.scheduled_time,
+    ["repeat"] = extra["repeat"],
   })
   M.last = path
   if open then
@@ -89,11 +92,12 @@ function M.capture_file(text, root, project, open, source)
   end
   local shown = vim.fn.strcharlen(title) > 40 and (vim.fn.strcharpart(title, 0, 39) .. "…") or title
   require("logpose.util.ui").notify(
-    ("logpose: captured “%s” → %s · %s%s%s"):format(
+    ("logpose: captured “%s” → %s · %s%s%s%s"):format(
       shown,
       M.describe_project(project, source),
       taskfile.label(status),
       assignee and (" · for " .. assignee) or "",
+      (due or scheduled) and (" · " .. taskfile.describe_when(due, scheduled, extra)) or "",
       open and "" or " · :Logpose edit last to change"
     ),
     vim.log.levels.INFO

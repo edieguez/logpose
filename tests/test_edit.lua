@@ -93,17 +93,18 @@ T["the form: values only, field names beside them, hints, logpose's own fields b
   H.write(root .. "/tasks/fix.md", TASK)
   edit(root .. "/tasks/fix.md")
   eq(child.bo.filetype, "logpose-edit")
-  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "ci", "", "", "" })
+  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "ci", "", "", "", "" })
   local d = drawn()
   eq(
     vim.tbl_map(function(r)
       return r.label
     end, d.rows),
-    { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "scheduled", "blocked" }
+    { "title", "status", "project", "assignee", "stakeholders", "tags", "due", "scheduled", "repeat", "blocked" }
   )
   H.contains(d.rows[4].eol, "who does it") -- a hint in the empty assignee field
-  H.contains(d.rows[7].eol, "today, fri, +3d") -- a hint in the empty due field
-  H.contains(d.rows[9].eol, "waiting on")
+  H.contains(d.rows[7].eol, "fri, next fri 5pm") -- a hint in the empty due field
+  H.contains(d.rows[9].eol, "every monday")
+  H.contains(d.rows[10].eol, "waiting on")
   -- below, aligned with the field names (as wide as "stakeholders")
   eq(d.below, { "no changes yet", "created       2026-10-14T09:00", "modified      2026-10-14T09:00" })
   eq(child.api.nvim_win_get_config(0).relative, "editor") -- a float
@@ -174,6 +175,7 @@ T["saving a task goes through the board's logic"] = function()
     "ci, flaky",
     "2026-10-18",
     "",
+    "",
     "waiting on Ana",
   })
   eq(drawn().below[1], "no changes yet")
@@ -222,10 +224,10 @@ end
 T["a new task: set everything first; saving creates it and closes the form"] = function()
   child.lua(("require('logpose.edit').open_new(%q, { status = 'todo', project = 'acme' })"):format(root))
   eq(child.api.nvim_win_get_config(0).title[1][1], " New task ")
-  eq(values(), { "", "todo", "acme", "", "", "", "", "", "", "" })
+  eq(values(), { "", "todo", "acme", "", "", "", "", "", "", "", "" })
   local d = drawn()
   eq(d.rows[1].eol, "a short title") -- a hint, not an error, before you've typed
-  eq(d.rows[10].label, "context")
+  eq(d.rows[11].label, "context")
   eq(d.below[2], "• create it in TODO, for acme")
   -- no title: saving says so and stays on it
   child.type_keys("<Esc>")
@@ -269,19 +271,19 @@ T["dd clears a field, extra lines join the field above, u undoes both"] = functi
   edit(root .. "/tasks/fix.md")
   on("tags")
   child.type_keys("dd")
-  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "", "2026-10-20", "", "" })
+  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "", "2026-10-20", "", "", "" })
   child.type_keys("u")
-  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "ci", "2026-10-20", "", "" })
+  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "ci", "2026-10-20", "", "", "" })
   -- the last field too
   on("blocked")
   child.type_keys("dd")
-  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "ci", "2026-10-20", "", "" })
+  eq(values(), { "Fix flaky test", "todo", "acme", "", "", "ci", "2026-10-20", "", "", "" })
   -- a pasted line joins the field above it
   on("title")
   child.fn.setreg("z", "and more\n", "l")
   child.type_keys('"zp')
   eq(values()[1], "Fix flaky test and more")
-  eq(#values(), 9)
+  eq(#values(), 10)
   child.cmd("write")
   local text = H.read(root .. "/tasks/fix.md")
   H.contains(text, 'title: "Fix flaky test and more"')
@@ -399,7 +401,7 @@ T["in insert mode, <CR> and <Tab> go to the next field"] = function()
   eq(child.api.nvim_win_get_cursor(0)[1], 1)
   child.type_keys("<Tab>") -- nothing to complete in the title
   eq(child.api.nvim_win_get_cursor(0)[1], 2)
-  eq(#values(), 9) -- no new lines
+  eq(#values(), 10) -- no new lines
   child.type_keys("<Esc>")
 end
 

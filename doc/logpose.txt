@@ -283,6 +283,36 @@ You never edit `status` by hand: logpose moves it, records `started` and
 An optional `order` key keeps the position you gave a card with
 `<C-j>`/`<C-k>`.
 
+                                                               *logpose-dates*
+Dates in words, and repeats ~
+Dates read as Todoist reads them (English), in `capture`, in the form's
+`due` and `scheduled` fields and in filters:
+  today  tomorrow (tmr)  yesterday       that day
+  fri  friday                            the next one (today included)
+  next fri  last fri                     next week's / the last one before
+  in 3 days  3 days  3d  in a week  +2w  that far from today
+  next week  next month  next sprint     the day it starts
+  eow  eom  eoy  eos  end of month       Friday, the month's, year's or
+                                         sprint's last day
+  mid month  the 15th                    that day of the month (the next)
+  dec 25  25th of december  mar 4 2028   without a year, the next one
+  5pm  tomorrow 5pm  next fri at 9:30am  with a time: `due: 2026-10-16T17:00`
+Words may be joined by dashes (`due:next-fri-5pm`). Numeric dates other than
+YYYY-MM-DD (`3/4`) aren't read.
+
+At the end of a captured task (or a promoted to-do) a date in words is taken
+out of the title: `Pay rent tomorrow` (scheduled), `Ship it by fri` (due;
+also `due fri`, `before fri`), `Call Ana on next fri` (scheduled). Only the
+end is read: `Review the friday deploy` keeps its title.
+
+Repeats: `every monday`, `every mon and wed`, `every other week`,
+`every 2 weeks`, `every weekday 9am`, `every 15th`, `every last day`,
+`every month`, `daily`, `weekly`. At the end of a captured task or in the
+form's `repeat` field they go into `repeat:`, and the task is scheduled on
+its first day. Done, a repeating task makes the next one: its dates moved
+to the repeat's next day (days already past skipped), linked to the one
+before. The done one stays done. Cards show `↻` and times.
+
                                                             *logpose-assignee*
 Who does it, who cares about it ~
 `assignee` is who does the task (one person); `stakeholders` are who care
@@ -730,8 +760,9 @@ Saving applies the changes the way logpose would:
     board's code:
     logged in the task, `started`/`done` kept; `u` on the board undoes an
     edit made there, one save at a time;
-  - dates accept YYYY-MM-DD, `today`, `tomorrow`, a weekday (`fri`), `+3d`,
-    `+1w`;
+  - dates accept YYYY-MM-DD and dates in words (|logpose-dates|); `due`
+    and `scheduled` take a time too (`tomorrow 5pm`); `repeat` takes a
+    repeat (`every monday`);
   - a meeting moved to another project moves into that project's folder,
     its `series` follows, and links to it (with the `- project:` label in
     daily notes) are fixed;
@@ -954,9 +985,12 @@ Tasks ~
 :Logpose capture[!] [{text}]
     Create a task in `tasks.capture_status` (Backlog) for the active
     project, or the one named with `+name` in {text} (`+none`: no project).
-    `#tags` and `due:` (a date, `today`, `tomorrow`, `fri`, `+3d`) go into
+    `#tags`, `due:` and `scheduled:` (a date, `fri`, `next-fri-5pm`) go into
     the frontmatter; a `due:` that isn't a date stays in the title, with a
-    warning. `@name` assigns the task and `for:name` adds a stakeholder
+    warning. A date or repeat in words at the end is taken out of the title
+    (|logpose-dates|): `Pay rent tomorrow 5pm`, `Ship it by fri`,
+    `Standup every weekday 9am`. `@name` assigns the task and `for:name`
+    adds a stakeholder
     (|logpose-assignee|). <Tab> completes `+projects`, `#tags`, `due:`,
     `@people` and `for:people`. The
     message after it names the project and how it was chosen; |:Logpose-edit|
@@ -1303,6 +1337,13 @@ the opposite (also of a group: `-(a or b)`), and parentheses group: >
   {key}<={v}  {key}<{v}   and numbers (outside date fields, `score>=2000`
                           is a number, not a year)
   date:{a}..{b}           a range of dates (`date:..2026-09` from the start)
+  due:"next 7 days"       a span in words: `next/last N days`,
+                          `this/next/last week`, `month`, `year`, `sprint`
+                          (dashes for spaces: `due:next-week`); date fields
+                          also take dates in words (|logpose-dates|)
+  overdue                 open tasks past their due day
+  recurring               tasks with a `repeat:`
+  no-date                 tasks with neither a due nor a scheduled day
   {key}:*  has:{key}      has the field
   no:{key}                doesn't
   "two words"             a value with spaces: `attendees:"Ana López"`

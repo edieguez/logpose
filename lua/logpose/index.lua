@@ -373,6 +373,7 @@ function M.index_lines(path, lines, root)
   if file_type == "task" then
     local t = require("logpose.taskfile").parse(path, lines, root)
     note.status, note.blocked, note.due, note.scheduled = t.status, t.blocked, t.due, t.scheduled
+    note.due_time, note.scheduled_time, note["repeat"] = t.due_time, t.scheduled_time, t["repeat"]
     note.assignee, note.stakeholders = t.assignee, t.stakeholders
     note.cancelled = t.cancelled
     note.created, note.started, note.done_date, note.archived = t.created, t.started, t.done, t.archived

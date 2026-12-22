@@ -73,15 +73,25 @@ end
 
 T["from_text splits tags and due dates out of the title"] = function()
   eq(
-    child.lua_get("{ require('logpose.taskfile').from_text('fix CI #perf @ana due:2026-10-20 #acme') }"),
+    child.lua_get(
+      "(function() local r = { require('logpose.taskfile').from_text('fix CI #perf @ana due:2026-10-20 #acme') }; "
+        .. "r[7] = nil; return r end)()"
+    ),
     { "fix CI @ana", { "perf", "acme" }, "2026-10-20" }
   )
-  eq(child.lua_get("{ require('logpose.taskfile').from_text('#only') }"), { "#only", { "only" } })
+  eq(
+    child.lua_get(
+      "(function() local r = { require('logpose.taskfile').from_text('#only') }; r[7] = nil; return r end)()"
+    ),
+    { "#only", { "only" } }
+  )
 end
 
 T["from_text takes a +project and relative due dates"] = function()
   local function ft(s)
-    return child.lua_get(("{ require('logpose.taskfile').from_text(%q) }"):format(s))
+    return child.lua_get(
+      ("(function() local r = { require('logpose.taskfile').from_text(%q) }; r[7] = nil; return r end)()"):format(s)
+    )
   end
   eq(ft("Write chapter +thesis"), { "Write chapter", {}, vim.NIL, vim.NIL, "thesis" })
   eq(ft("Plan project:Master-Thesis due:fri"), { "Plan", {}, "2026-10-16", vim.NIL, "master-thesis" }) -- a Thursday
@@ -285,7 +295,8 @@ T["capture creates a Backlog task; capture! opens it"] = function()
   -- says where it went and why, and how to fix a wrong guess
   H.contains(
     child.notifications()[1].msg,
-    "captured “fix flaky test” → acme (projects.paths) · Backlog · :Logpose edit last to change"
+    "captured “fix flaky test” → acme (projects.paths) · Backlog · due Tue 20 Oct · "
+      .. ":Logpose edit last to change"
   )
   eq(child.api.nvim_buf_get_name(0), "") -- not opened
   child.cmd("Logpose capture! write the retro")

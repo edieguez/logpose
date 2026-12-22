@@ -322,7 +322,8 @@ moving the `Previous:` line older notes start with into the frontmatter.
 **Every task is a markdown file, so it has room for context. The board is how you move them.**
 
 ```vim
-:Logpose capture Fix flaky test #ci due:fri   " new task in Backlog, for the active project
+:Logpose capture Fix flaky test #ci by fri    " new task in Backlog, due Friday, for the active project
+:Logpose capture Pay rent every month         " a repeating task
 :Logpose capture Write chapter 3 +thesis      " … or for another one
 :Logpose capture Review the PR @ana for:bob   " Ana does it, Bob cares about it
 :Logpose board                                " the Kanban board
@@ -335,12 +336,45 @@ same completion and checks. It starts from the active project (on the board: the
 row with `s`), and saving creates it.
 
 **One line, for speed:** `:Logpose capture <text>` goes to the active project unless the text
-names one with `+name` (`+none` for no project). `due:` takes a date, `today`, `tomorrow`, a
-weekday (`fri`) or `+3d`. `@name` says who does it and `for:name` who cares about it (see
-[who does it](#who-does-it-who-cares-about-it)). `<Tab>` completes `+projects`, `#tags`, `due:`,
-`@people` and `for:people`. The message after it says where the task went
+names one with `+name` (`+none` for no project). Dates go at the end, in words (`by fri`,
+`tomorrow 5pm`, `every monday`: see [below](#dates-in-words-and-repeats)). `@name` says who does it
+and `for:name` who cares about it (see [who does it](#who-does-it-who-cares-about-it)). `<Tab>`
+completes `+projects`, `#tags`, `due:`, `@people` and `for:people`. The message after it says where the task went
 (`→ acme (this repo)`); if that's wrong, `:Logpose edit last` fixes it. A `due:` that isn't a
 date (`due:tomorow`) stays in the title, and a warning says so.
+
+### Dates in words, and repeats
+
+**Dates read the way Todoist reads them**, in English, wherever logpose asks for one: in
+`capture`, in the edit form's `due` and `scheduled` fields, and in filters.
+
+| You write | Means |
+| --- | --- |
+| `today`, `tomorrow` (`tmr`), `yesterday` | that day |
+| `fri`, `friday` | the next Friday (today included) |
+| `next fri`, `last fri` | Friday of next week, the last Friday before today |
+| `in 3 days`, `3 days`, `3d`, `in a week`, `+2w`, `+1m` | that far from today |
+| `next week`, `next month`, `next sprint` | the day it starts |
+| `eow`, `eom`, `eoy`, `eos`, `end of month` | Friday, the month's, the year's or the sprint's last day |
+| `mid month`, `the 15th` | that day of the month (the next one) |
+| `dec 25`, `25th of december`, `mar 4 2028` | that day; without a year, the next one |
+| `5pm`, `tomorrow 5pm`, `next fri at 9:30am`, `noon`, `17:00` | with a time (`due: 2026-10-16T17:00`) |
+
+Numeric dates other than `2026-10-16` (`3/4`) aren't read, since they're ambiguous.
+
+**At the end of a captured task**, a date in words is taken out of the title, as in Todoist's quick
+add: `Pay rent tomorrow` is scheduled for tomorrow, `Ship it by fri` (also `due fri`, `before fri`)
+is due on Friday, `Call Ana on next fri` is scheduled. Only the end is read, so `Review the
+friday deploy` keeps its title. `due:` and `scheduled:` still work anywhere in the text, with
+dashes for spaces: `due:next-fri-5pm`.
+
+**Repeats:** `every monday`, `every mon and wed`, `every other week`, `every 2 weeks`,
+`every weekday 9am`, `every 15th`, `every last day`, `every month`, `daily`, `weekly`. At the end of
+a captured task (`Standup every weekday 9am`) or in the form's `repeat` field, they go into a
+`repeat:` field, and the task is scheduled on its first day. When a repeating task is done, logpose
+makes the next one, with its dates moved to the next day of the repeat (skipping days already
+past), linked to the one before; the done one stays done, so it still counts in reports. Cards
+show `↻` on repeating tasks, and times next to their dates.
 
 The board has five columns: **Backlog → TODO → In progress → Follow-up → Done**. Each card
 shows its title and, under it, `◆ project · due Tue · @Ana ✎ 2 #tags` (`@Ana` when someone else
@@ -1255,7 +1289,11 @@ With cards marked, `H` `L`, `gm`, `x`, `b`, `m`, `A` and `e` act on all of them 
 | `mine`, `assignee:me` | tasks assigned to you (`me`), or to nobody (`tasks.unassigned_mine`) |
 | `unassigned` | tasks nobody is assigned |
 | `assignee:ana`, `stakeholders:bob` | tasks the person does / cares about, by any of their names, or part of one |
-| `since:DATE`, `until:DATE` | `2026-10-14`, `today`, `yesterday`, `tomorrow`, `-7d`, `+2w` |
+| `since:DATE`, `until:DATE` | `2026-10-14`, `today`, `yesterday`, `tomorrow`, `-7d`, `+2w`, or [in words](#dates-in-words-and-repeats) |
+| `due:"next 7 days"`, `due:next-week`, `scheduled:this-month` | a span in words: `next/last N days`, `this/next/last week`, `month`, `year`, `sprint`; or one day (`due<eom`) |
+| `overdue` | open tasks past their due day |
+| `recurring` | tasks with a `repeat:` |
+| `no-date` | tasks with neither a due nor a scheduled day |
 | `week:current`, `sprint:-1`, `sprint:42` | a whole week or sprint |
 | `section:decisions`, `section:follow-ups` | lines under a matching `##` heading |
 | `title:queue`, `text:flaky` | words in the title / in the text |

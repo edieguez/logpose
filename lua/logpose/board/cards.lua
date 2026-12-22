@@ -204,6 +204,17 @@ function M.age(it, today)
   return math.max(0, date.diff_days(it.since, today))
 end
 
+--- When a task is scheduled, in words, with its time, and `↻` when it repeats.
+---@param it logpose.Item
+---@param today string
+---@return string
+function M.scheduled_text(it, today)
+  return "scheduled "
+    .. date.relative(it.scheduled, today)
+    .. (it.scheduled_time and (" " .. it.scheduled_time) or "")
+    .. (it["repeat"] and " ↻" or "")
+end
+
 --- When a task is due, in words (`date.due`), and its colour: overdue red, due today or
 --- tomorrow yellow, later muted. Done tasks: nil.
 ---@param it logpose.Item
@@ -214,6 +225,9 @@ function M.due_text(it, today)
     return nil
   end
   local text, urgency = date.due(it.due, today)
+  if it.due_time then
+    text = text .. " " .. it.due_time
+  end
   local hl = urgency == "overdue" and "LogposeBoardOverdue"
     or urgency == "soon" and "LogposeBoardDueSoon"
     or "LogposeBoardDue"
@@ -281,7 +295,7 @@ function M.details(it, today, show_project, width)
     table.insert(dates, { due, due_hl })
   end
   if it.scheduled and date.is_iso(it.scheduled) and not require("logpose.taskfile").is_closed(it.status) then
-    table.insert(dates, { "scheduled " .. date.relative(it.scheduled, today), "LogposeBoardDue" })
+    table.insert(dates, { M.scheduled_text(it, today), "LogposeBoardDue" })
   end
   if st.idle then
     table.insert(dates, { ("idle %dd"):format(st.idle), "LogposeBoardStale" })
@@ -485,7 +499,7 @@ function M.compact_line(it, w, today, o)
     table.insert(tail, { " " .. due, due_hl })
   end
   if it.scheduled and date.is_iso(it.scheduled) and not require("logpose.taskfile").is_closed(it.status) then
-    table.insert(tail, { " scheduled " .. date.relative(it.scheduled, today), "LogposeBoardDue" })
+    table.insert(tail, { " " .. M.scheduled_text(it, today), "LogposeBoardDue" })
   end
   if st.idle then
     table.insert(tail, { (" idle %dd"):format(st.idle), "LogposeBoardStale" })

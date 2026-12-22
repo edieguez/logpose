@@ -205,7 +205,7 @@ T["a opens the new-task form in the focused column with the active project"] = f
   child.type_keys("a")
   fill_new(
     "Draft intro",
-    { [3] = "thesis", [6] = "writing", [7] = "fri", [9] = "waiting on Ana", [10] = "see the outline" }
+    { [3] = "thesis", [6] = "writing", [7] = "fri", [10] = "waiting on Ana", [11] = "see the outline" }
   )
   content = H.read(root .. "/tasks/draft-intro.md")
   H.contains(content, "project: thesis")

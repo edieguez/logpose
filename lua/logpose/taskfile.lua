@@ -36,6 +36,7 @@ M.KEYS = {
   "tags",
   "due",
   "scheduled",
+  "repeat",
   "blocked",
   "cancelled",
   "created",
@@ -46,10 +47,11 @@ M.KEYS = {
 }
 
 --- Keys written only when they have a value (a task is unassigned without them).
-local OPTIONAL = { assignee = true, stakeholders = true, cancelled = true, modified = true, order = true }
+local OPTIONAL =
+  { assignee = true, stakeholders = true, cancelled = true, modified = true, order = true, ["repeat"] = true }
 
 --- Keys removed when cleared (rather than left empty).
-local REMOVED = { order = true, cancelled = true }
+local REMOVED = { order = true, cancelled = true, ["repeat"] = true }
 
 ---@class logpose.Task
 ---@field path string
@@ -59,8 +61,11 @@ local REMOVED = { order = true, cancelled = true }
 ---@field assignee? string  who does it, as written (nil: nobody)
 ---@field stakeholders string[]  who cares about it, as written
 ---@field tags string[]
----@field due? string
+---@field due? string        the day (YYYY-MM-DD)
+---@field due_time? string   and the time, when it has one (HH:MM)
 ---@field scheduled? string
+---@field scheduled_time? string
+---@field repeat? string     how it repeats, as written ("every monday"; `when.parse_repeat`)
 ---@field blocked? string  reason ("yes" when none was given)
 ---@field cancelled? string  why it was cancelled ("yes" when no reason was given)
 ---@field created? string
@@ -129,6 +134,32 @@ end
 
 local str = text.nonempty
 
+--- The day of a date field: `2026-10-16`, or `2026-10-16T17:00` with a time.
+---@param v any
+---@return string?
+local function day_of(v)
+  if type(v) ~= "string" then
+    return nil
+  end
+  local d = v:match("^(%d%d%d%d%-%d%d%-%d%d)$") or v:match("^(%d%d%d%d%-%d%d%-%d%d)[T ]%d%d:%d%d$")
+  return d and date.is_iso(d) and d or nil
+end
+
+--- The time of a date field (`17:00`), when it has one.
+---@param v any
+---@return string?
+local function time_of(v)
+  return type(v) == "string" and v:match("^%d%d%d%d%-%d%d%-%d%d[T ](%d%d:%d%d)$") or nil
+end
+
+--- A date field's value: the day, with the time when there is one.
+---@param day? string
+---@param time? string
+---@return string?
+function M.when_value(day, time)
+  return day and (time and (day .. "T" .. time) or day) or nil
+end
+
 --- Parse a task from its lines.
 ---@param path string
 ---@param lines string[]
@@ -180,10 +211,11 @@ function M.parse(path, lines, root)
     assignee = type(fm.assignee) == "string" and str(vim.trim(fm.assignee)) or nil,
     stakeholders = M.names(fm.stakeholders),
     tags = tags,
-    due = str(fm.due) and date.is_iso(fm.due) and fm.due or nil,
-    scheduled = (str(fm.scheduled) and date.is_iso(fm.scheduled) and fm.scheduled) or (str(fm.on) and date.is_iso(
-      fm.on
-    ) and fm.on) or nil,
+    due = day_of(fm.due),
+    due_time = time_of(fm.due),
+    scheduled = day_of(fm.scheduled) or day_of(fm.on),
+    scheduled_time = day_of(fm.scheduled) and time_of(fm.scheduled) or time_of(fm.on),
+    ["repeat"] = str(fm["repeat"]),
     blocked = str(fm.blocked),
     cancelled = str(fm.cancelled),
     created = str(fm.created),
@@ -369,6 +401,16 @@ function M.set_status(path, status)
     was = from
     return M.append_log(lines, ("%s → %s"):format(M.label(from), M.label(status)))
   end)
+  -- a repeating task, done: the next one
+  if changed and status == config.get().board.done and was ~= status then
+    local root = config.resolve_root()
+    if root then
+      local ok, err = pcall(M.repeat_next, path, root)
+      if not ok then
+        require("logpose.util.ui").notify(require("logpose.util.ui").message(err), vim.log.levels.WARN)
+      end
+    end
+  end
   -- in or out of Done, or out of Cancelled: the to-dos it was made from follow
   local sync = require("logpose.sync")
   local mark = sync.mark_for(status)
@@ -382,6 +424,59 @@ function M.set_status(path, status)
     end
   end
   return changed
+end
+
+--- A repeating task was done: make the next one, its dates moved to the repeat's next day
+--- (the dates already past skipped), linking back to this one. Returns its path (nil when the
+--- task doesn't repeat, or the next one exists already).
+---@param path string
+---@param root string
+---@return string?
+function M.repeat_next(path, root)
+  local when = require("logpose.util.when")
+  local t = M.parse(path, fs.current_lines(path) or {}, root)
+  local rule = t["repeat"] and when.parse_repeat(t["repeat"])
+  if not rule then
+    return nil
+  end
+  local lines = fs.current_lines(path) or {}
+  for _, l in ipairs(lines) do
+    if l:match("repeats: next %[%[") or l:match("repeats: next %[") then
+      return nil -- made already (done, reopened, done again)
+    end
+  end
+  local base = t.scheduled or t.due or date.today()
+  local nxt = when.next(rule, base)
+  local shift = date.diff_days(base, nxt)
+  local new_path = M.path_for(root, t.title)
+  local link = require("logpose.link")
+  local scheduled = t.scheduled and nxt or nil
+  local due = t.due and date.add_days(t.due, shift) or nil
+  if not scheduled and not due then
+    scheduled = nxt
+  end
+  M.create(root, {
+    path = new_path,
+    title = t.title,
+    project = t.project,
+    assignee = t.assignee,
+    stakeholders = t.stakeholders,
+    tags = t.tags,
+    scheduled = scheduled,
+    scheduled_time = scheduled and (t.scheduled_time or rule.time) or nil,
+    due = due,
+    due_time = t.due_time,
+    ["repeat"] = t["repeat"],
+    body = { "Repeats " .. when.describe(rule) .. "; " .. link.make(new_path, path, "the one before", root) .. "." },
+  })
+  update(path, function(l)
+    return M.append_log(l, "repeats: next " .. link.make(path, new_path, date.short(nxt), root))
+  end)
+  require("logpose.util.ui").notify(
+    ("logpose: repeats %s: next %s"):format(when.describe(rule), date.short(nxt)),
+    vim.log.levels.INFO
+  )
+  return new_path
 end
 
 --- Cancel a task (with a reason, or none): closed, but not done. `blocked` and `done` are
@@ -606,10 +701,14 @@ function M.take_people(s, opts)
 end
 
 --- Split a checkbox text into a clean title, its #tags, `due:` and `scheduled:` dates (`...:2026-10-20`,
---- `...:tomorrow`, `...:+3d`, `...:fri`) and a project (`+acme`, see `M.take_project`). A date
---- word that isn't a date stays in the title, and comes back in `unread` (nil when there's none).
+--- `...:tomorrow`, `...:+3d`, `...:fri`, `...:next-fri-5pm`) and a project (`+acme`, see
+--- `M.take_project`). A date word that isn't a date stays in the title, and comes back in
+--- `unread` (nil when there's none). A date or repeat at the end, in words, is taken too
+--- (`when.extract`: `Pay rent tomorrow 5pm`, `Ship it by fri`, `Standup every weekday`): `extra`
+--- holds the times, the repeat and the words taken.
 ---@param s string
 ---@return string title, string[] tags, string? due, string? scheduled, string|false|nil project, string[]? unread
+---@return table extra
 function M.from_text(s)
   local index = require("logpose.index")
   -- A carried-over item ends in "(from [[previous note]])": that link isn't part of the task.
@@ -619,22 +718,31 @@ function M.from_text(s)
   s, project = M.take_project(s)
   local tags = index.tags_in(s)
   local due, scheduled, unread
+  local extra = { taken = {} }
+  local when = require("logpose.util.when")
+  local function read(key, expr)
+    local r = when.parse(expr)
+    local iso = r and r.date or date.resolve_due(expr)
+    if not iso then
+      unread = unread or {}
+      table.insert(unread, key .. ":" .. expr)
+      return nil
+    end
+    extra[key .. "_time"] = r and r.time
+    return iso
+  end
   local title = (" " .. s)
     :gsub("(%s)due:(%S+)", function(lead, expr)
-      local iso = date.resolve_due(expr)
+      local iso = read("due", expr)
       if not iso then
-        unread = unread or {}
-        table.insert(unread, "due:" .. expr)
         return nil -- not a date: keep the text as it is
       end
       due = iso
       return lead
     end)
     :gsub("(%s)scheduled:(%S+)", function(lead, expr)
-      local iso = date.resolve_due(expr)
+      local iso = read("scheduled", expr)
       if not iso then
-        unread = unread or {}
-        table.insert(unread, "scheduled:" .. expr)
         return nil -- not a date: keep the text as it is
       end
       scheduled = iso
@@ -643,10 +751,45 @@ function M.from_text(s)
     :gsub("([%s%(%[,;])#" .. text.TAG, "%1")
     :gsub("%s+", " ")
   title = vim.trim(title)
+  -- a date (or a repeat) in words at the end: "Pay rent tomorrow 5pm"
+  local rest, found = when.extract(title)
+  if #found.taken > 0 then
+    title = rest
+    extra.taken = found.taken
+    extra["repeat"] = found["repeat"]
+    if not due and found.due then
+      due, extra.due_time = found.due, found.due_time
+    end
+    if not scheduled and found.scheduled then
+      scheduled, extra.scheduled_time = found.scheduled, found.scheduled_time
+    end
+  end
   if title == "" then
     title = vim.trim(original)
   end
-  return title, tags, due, scheduled, project, unread
+  return title, tags, due, scheduled, project, unread, extra
+end
+
+--- What a captured task's dates say: "scheduled Thu 15 Oct 17:00 · repeats every weekday".
+---@param due? string
+---@param scheduled? string
+---@param extra? table  `from_text`'s
+---@return string
+function M.describe_when(due, scheduled, extra)
+  extra = extra or {}
+  local parts = {}
+  if scheduled then
+    local time = extra.scheduled_time and (" " .. extra.scheduled_time) or ""
+    table.insert(parts, "scheduled " .. date.short(scheduled) .. time)
+  end
+  if due then
+    table.insert(parts, "due " .. date.short(due) .. (extra.due_time and (" " .. extra.due_time) or ""))
+  end
+  if extra["repeat"] then
+    local rule = require("logpose.util.when").parse_repeat(extra["repeat"])
+    table.insert(parts, "repeats " .. (rule and require("logpose.util.when").describe(rule) or extra["repeat"]))
+  end
+  return table.concat(parts, " · ")
 end
 
 --- What to say about the date words (`due:`/`scheduled:`) `M.from_text` couldn't read as dates (nil: nothing).
@@ -704,8 +847,9 @@ function M.create(root, t)
     assignee = t.assignee,
     stakeholders = t.stakeholders,
     tags = t.tags or {},
-    due = t.due,
-    scheduled = t.scheduled,
+    due = M.when_value(t.due, t.due_time),
+    scheduled = M.when_value(t.scheduled, t.scheduled_time),
+    ["repeat"] = t["repeat"],
     blocked = nil,
     -- tasks always know when they were created (the board sorts by it)
     created = t.created or require("logpose.timestamps").now(),

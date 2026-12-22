@@ -28,7 +28,8 @@ local function card_order(a, b)
   if oa ~= ob then
     return oa < ob
   end
-  local da, db = a.due or "9999", b.due or "9999"
+  -- by day, then time: a day without a time comes after the timed ones
+  local da, db = (a.due or "9999") .. (a.due_time or "~"), (b.due or "9999") .. (b.due_time or "~")
   if da ~= db then
     return da < db
   end
