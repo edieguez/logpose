@@ -1101,7 +1101,8 @@ Notes and projects ~
 
                                                        *:Logpose-project-page*
 :Logpose project-page [{name}]
-    Create (from the `project` template) or open `projects/{name}.md`.
+    Open `projects/{name}.md`; when there is none, ask before creating it
+    (from the `project` template).
     Defaults to the active project; otherwise choose one.
 
 Sprints and maintenance ~

@@ -929,7 +929,7 @@ tasks and run `:'<,'>Logpose edit` (see [Working on the board](#working-on-the-b
 |---|---|
 | `:Logpose note Queue design` | Creates or opens `notes/queue-design.md`, for how-tos, decision records and references. A different title with the same file name (`C++ tips`, `C# tips`) gets its own file, `c-tips-2.md`. |
 | `:Logpose note` | The new-note form: title, project and tags, then the note opens. |
-| `:Logpose project-page` | Creates or opens `projects/<project>.md`, the hub for a project. |
+| `:Logpose project-page` | Opens `projects/<project>.md`, the hub for a project; asks before creating a missing one. |
 | `:Logpose rename [title]` | Renames the note you're in: its title, its file and every link to it (see [editing details](#editing-details)). |
 | `:Logpose backlinks` | Notes linking to the current one. |
 | `:Logpose links` | Links going out of it, with missing targets flagged. |
@@ -1174,7 +1174,7 @@ mapping. A `!` can go on either word: `:Logpose archive!` is the same as `:Logpo
 | `hub[!] [PROJECT]` | Bring the project page's list of docs, notes and meetings up to date now (`!`: every project). |
 | `project [NAME\|none\|auto]` | Switch project (the projects screen without a name); `none` for no project, `auto` to detect it. |
 | `projects` | Manage projects: what needs attention, add, rename, merge, archive. |
-| `project-page [NAME]` | Create or open a project page. |
+| `project-page [NAME]` | Open a project page; asks before creating a missing one. |
 | `people [FILTERS]` | Everyone you work with, how to reach them, what involves them. |
 | `person [NAME]` | Open someone's page, or add one. |
 | `edit [last]` | Edit the frontmatter of this note or task (or the last captured task's, or the tasks on selected quickfix lines) in a form. |

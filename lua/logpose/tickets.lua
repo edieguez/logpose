@@ -146,6 +146,10 @@ function M.gx()
     if p and p.page then
       vim.cmd.edit(vim.fn.fnameescape(p.page))
       return
+    elseif name then
+      -- nobody by that name yet: the new-person form, with the name filled in
+      require("logpose.edit").open_new_note(root, "person", { name = p and p.name or name })
+      return
     end
   end
   if prev then

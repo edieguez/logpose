@@ -142,6 +142,25 @@ function M.note_command(opts)
   end))
 end
 
+--- Open the project page `name`; when there is none, ask before creating it.
+---@param root string
+---@param name string
+local function open_or_confirm(root, name)
+  local slug = require("logpose.project").normalize(name)
+  if not slug or require("logpose.project").pages(root)[slug] then
+    return M.project_page(root, name)
+  end
+  vim.ui.select(
+    { "Yes", "No" },
+    { prompt = ("No project page for %q. Create it?"):format(name) },
+    ui.safely(function(choice)
+      if choice == "Yes" then
+        M.project_page(root, name)
+      end
+    end)
+  )
+end
+
 ---@param opts logpose.CommandOpts
 function M.project_page_command(opts)
   local name = vim.trim(table.concat(opts.args, " "))
@@ -150,7 +169,7 @@ function M.project_page_command(opts)
       name = require("logpose.project").resolve(root) or ""
     end
     if name ~= "" then
-      return M.project_page(root, name)
+      return open_or_confirm(root, name)
     end
     local known = require("logpose.search").projects(root, require("logpose.index").build(root))
     if #known == 0 then
@@ -158,7 +177,7 @@ function M.project_page_command(opts)
         { prompt = "Project: " },
         ui.safely(function(input)
           if input and vim.trim(input) ~= "" then
-            M.project_page(root, vim.trim(input))
+            open_or_confirm(root, vim.trim(input))
           end
         end)
       )
