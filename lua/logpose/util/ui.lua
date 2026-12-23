@@ -1,9 +1,91 @@
 --- UI helpers shared by commands.
 local M = {}
 
+--- An error that offers a way out: `actions` are { label, fn(retry) } choices shown with it
+--- (`retry` runs again what failed). Raised with `M.fail`, shown by `M.handle`.
+local Failure = {}
+Failure.__index = Failure
+Failure.__tostring = function(e)
+  return e.msg
+end
+
+--- A failure (not raised): `msg`, and what can be done about it.
+---@param msg string
+---@param actions? { [1]: string, [2]: fun(retry: fun()) }[]
+---@return table
+function M.failure(msg, actions)
+  return setmetatable({ msg = msg, actions = actions or {} }, Failure)
+end
+
+--- Raise a failure that offers `actions` (see `M.failure`).
+---@param msg string
+---@param actions { [1]: string, [2]: fun(retry: fun()) }[]
+function M.fail(msg, actions)
+  error(M.failure(msg, actions), 0)
+end
+
+--- Save the buffers showing `paths`.
+---@param paths string[]
+local function save(paths)
+  local fs = require("logpose.util.fs")
+  for _, path in ipairs(paths) do
+    local buf = fs.find_buf(path)
+    if buf and vim.bo[buf].modified then
+      vim.api.nvim_buf_call(buf, function()
+        vim.cmd("silent write")
+      end)
+    end
+  end
+end
+
+--- A failure for files with unsaved changes: it offers to save them and go on.
+---@param paths string[]
+---@param msg string
+---@return table
+function M.unsaved(paths, msg)
+  return M.failure(msg, {
+    {
+      "Save and continue",
+      function(retry)
+        save(paths)
+        retry()
+      end,
+    },
+  })
+end
+
+--- Show an error: a failure with actions asks which to take (or Cancel); anything else is a
+--- notification. `retry` runs again what failed.
+---@param err any
+---@param retry? fun()
+function M.handle(err, retry)
+  if getmetatable(err) == Failure and #err.actions > 0 and retry then
+    local labels = vim.tbl_map(function(a)
+      return a[1]
+    end, err.actions)
+    table.insert(labels, "Cancel")
+    vim.ui.select(labels, { prompt = (err.msg:gsub("^logpose:%s*", "")) }, function(choice)
+      for _, a in ipairs(err.actions) do
+        if a[1] == choice then
+          local ok, e = pcall(a[2], retry)
+          if not ok then
+            M.handle(e, retry)
+          end
+          return
+        end
+      end
+    end)
+    return
+  end
+  M.notify(M.message(err), vim.log.levels.ERROR)
+end
+
 ---@param err any
 ---@return string
 function M.message(err)
+  if getmetatable(err) == Failure then
+    err = err.msg
+  end
   local msg = type(err) == "string" and err or vim.inspect(err)
   if not msg:find("^logpose:") then
     msg = "logpose: " .. msg
@@ -34,12 +116,16 @@ end
 ---@param fn function
 ---@return function
 function M.safely(fn)
-  return function(...)
+  local function run(...)
+    local args = vim.F.pack_len(...)
     local ok, err = pcall(fn, ...)
     if not ok then
-      M.notify(M.message(err), vim.log.levels.ERROR)
+      M.handle(err, function()
+        run(unpack(args, 1, args.n))
+      end)
     end
   end
+  return run
 end
 
 --- Is `win` a window a screen shouldn't replace: a float, a window fixed to its buffer

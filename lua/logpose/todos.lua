@@ -271,7 +271,7 @@ function M.promote_command(opts)
     end
     if path and not on_todo and require("logpose.index").file_type(path, root) == "doc" then
       if vim.bo.modified then
-        error("logpose: save the doc first", 0)
+        error(ui.unsaved({ path }, "logpose: the doc has unsaved changes"), 0)
       end
       require("logpose.notes.doc").promote_ask(root, path, opts.bang)
       return

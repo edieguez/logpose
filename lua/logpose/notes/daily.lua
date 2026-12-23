@@ -55,7 +55,13 @@ local function check_arg(arg)
   if arg == nil or arg == "" or arg == "today" or arg == "prev" or arg == "next" or date.is_iso(arg) then
     return
   end
-  error(("logpose: invalid date %q (use today, prev, next or YYYY-MM-DD)"):format(arg), 0)
+  if require("logpose.util.when").parse(arg) then
+    return
+  end
+  error(
+    ("logpose: %q isn't a date: try yesterday, last fri, -3d, oct 9, 2026-10-09, or prev/next"):format(arg),
+    0
+  )
 end
 
 --- Turn a command argument into a date. `prev`/`next` go to the daily note before or after
@@ -91,7 +97,7 @@ function M.resolve_date(arg, root, base)
     end
     return pick
   end
-  return arg
+  return date.is_iso(arg) and arg or require("logpose.util.when").parse(arg).date
 end
 
 --- Most recent daily note before `iso`.
@@ -423,7 +429,15 @@ function M.copy(root, iso)
   else
     path = M.path(iso, root)
     if not fs.exists(path) then
-      error(("logpose: no daily note for %s"):format(iso), 0)
+      ui.fail(("logpose: no daily note for %s"):format(date.short(iso)), {
+        {
+          "Create it",
+          function()
+            M.ensure(iso, root)
+            M.copy(root, iso)
+          end,
+        },
+      })
     end
   end
   require("logpose.notes.status").copy(root, path, iso)
@@ -433,10 +447,12 @@ local USAGE = "logpose: usage :Logpose daily [today|prev|next|YYYY-MM-DD|refresh
 
 ---@param opts logpose.CommandOpts
 function M.command(opts)
-  if #opts.args > 1 then
+  local arg = opts.args[1]
+  if #opts.args > 1 and (arg == "refresh" or arg == "refresh!" or arg == "copy") then
     error(USAGE, 0)
   end
-  local arg = opts.args[1]
+  -- a date in words may take several words: `:Logpose daily last fri`
+  arg = #opts.args > 1 and table.concat(opts.args, " ") or arg
   if arg == "refresh" or arg == "refresh!" or arg == "copy" then
     -- the daily note in the current buffer, or today's
     local iso = M.date_of(vim.api.nvim_buf_get_name(0)) or date.today()

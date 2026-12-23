@@ -34,7 +34,7 @@ function M.move_meeting(root, path, from, to)
   end
   local buf = fs.find_buf(path)
   if buf and vim.bo[buf].modified then
-    error("logpose: the note has unsaved changes; save it first", 0)
+    error(require("logpose.util.ui").unsaved({ path }, "logpose: the note has unsaved changes"), 0)
   end
   local pair = maintenance.link_pair(root, path, dest)
   local changes = {}

@@ -73,7 +73,10 @@ local function with_card(b, name, fn, suffix)
   end
   history.record(b, name, before)
   if err then
-    require("logpose.util.ui").notify(tostring(err), vim.log.levels.ERROR)
+    -- a way out (unsaved changes: save and go on) asks; then the action runs again
+    ui.handle(err, function()
+      with_card(b, name, fn, suffix)
+    end)
     if changed > 0 then
       view.refresh(b, (view.focused(b) or {}).file)
     end
@@ -447,7 +450,7 @@ function M.delete(b)
       local fs = require("logpose.util.fs")
       local buf = fs.find_buf(it.file)
       if buf and vim.bo[buf].modified then
-        error("logpose: the task file has unsaved changes; save or discard them first", 0)
+        error(ui.unsaved({ it.file }, "logpose: the task file has unsaved changes"), 0)
       end
       local before = history.snapshot(b)
       local ok, err = os.remove(it.file)

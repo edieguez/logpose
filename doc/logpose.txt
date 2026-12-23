@@ -952,7 +952,8 @@ Daily work ~
                                                               *:Logpose-daily*
 :Logpose daily [{day}]
     Open the daily note for {day}: `today` (default), `prev`, `next` or a
-    date (YYYY-MM-DD), creating it from the `daily` template (today's also
+    date (YYYY-MM-DD, or in words: `yesterday`, `last fri`, `oct 9`;
+    |logpose-dates|), creating it from the `daily` template (today's also
     gets your status and the previous note's open to-dos and blockers,
     |logpose-daily|; opening it brings the status up to date).
     `prev` and `next` go to the daily note before or after the one in the
@@ -970,12 +971,12 @@ Daily work ~
     Copy the status of the daily note you're in (or today's) as markdown.
 
                                                             *:Logpose-meeting*
-:Logpose meeting [{type}] [{YYYY-MM-DD}]
+:Logpose meeting [{type}] [{date}]
     Create a meeting note (|logpose-meetings|). Without {type}, the
-    new-meeting form (|logpose-new-meeting|). A date backfills a note for
-    that day. If the daily note has
-    unsaved changes, the link is added to its buffer and left unsaved.
-    With {time} in `meeting_filename`, you're asked whether to open the
+    new-meeting form (|logpose-new-meeting|). A date (YYYY-MM-DD, or in
+    words: `next mon`, `yesterday`) backfills a note for that day. If the
+    daily note has unsaved changes, the link is added to its buffer and
+    left unsaved. With {time} in `meeting_filename`, you're asked whether to open the
     existing note or create a new one.
 
 Tasks ~
@@ -1674,12 +1675,19 @@ isn't a column, frontmatter without its closing `---`, dates and repeats
 that don't read, an alias two people share, and columns over their WIP
 limit (info). |:Logpose-doctor| puts them in the quickfix list.
 
+Errors say what to do next. A name with a typo gets a guess ("unknown
+meeting type "retor": did you mean retro?"). When there's a way out, it's
+offered: unsaved changes (Save and continue), a missing daily note to copy
+(Create it), a missing template (Create templates/{name}.md, from the
+shipped note template).
+
   Wrong project, or an empty board: check the active project in the health
   report. `:Logpose project auto` unpins a project; `p` on the board
   shows all projects.
 
   A file wasn't changed: logpose never overwrites a file with unsaved
-  changes. It edits the open buffer instead, or refuses and says so. Writes
+  changes. It edits the open buffer instead, or offers to save it and go
+  on (Save and continue / Cancel). Writes
   are atomic: a failed save (a full disk) leaves the old file as it was, and
   a symlinked note is written through to its target. A journal reached
   through a symlink works like any other.

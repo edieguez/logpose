@@ -29,7 +29,24 @@ function M.load(name, root)
       return content, path
     end
   end
-  error(("logpose: template %q not found (looked in %s)"):format(name, table.concat(candidates, ", ")), 0)
+  -- offer to start it, from the shipped note template, where logpose looks first
+  local rel = config.get().dirs.templates .. "/" .. name .. ".md"
+  require("logpose.util.ui").fail(
+    ("logpose: template %q not found (looked in %s)"):format(name, table.concat(candidates, ", ")),
+    {
+      {
+        "Create " .. rel,
+        function()
+          local start = fs.read_file(fs.join(M.builtin_dir(), "note.md")) or ""
+          local ok, err = fs.write_file(candidates[1], start, { raw = true })
+          if not ok then
+            error(err, 0)
+          end
+          vim.cmd.edit(vim.fn.fnameescape(candidates[1]))
+        end,
+      },
+    }
+  )
 end
 
 --- Standard variables for a date.

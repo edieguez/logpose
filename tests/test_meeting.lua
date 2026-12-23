@@ -255,7 +255,7 @@ end
 
 T["rejects bad arguments"] = function()
   child.cmd("Logpose meeting retro 2026-13-01")
-  H.contains(child.notifications()[1].msg, "invalid date")
+  H.contains(child.notifications()[1].msg, "isn't a date")
 end
 
 T["insert_under_heading"] = MiniTest.new_set()

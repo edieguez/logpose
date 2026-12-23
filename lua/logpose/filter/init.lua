@@ -168,29 +168,7 @@ for _, k in ipairs({
   M.BUILTIN[k] = true
 end
 
---- Edits between two words (a swap of two letters counts as one).
----@param a string
----@param b string
----@return integer
-local function distance(a, b)
-  local d = {}
-  for i = 0, #a do
-    d[i] = { [0] = i }
-  end
-  for j = 0, #b do
-    d[0][j] = j
-  end
-  for i = 1, #a do
-    for j = 1, #b do
-      local cost = a:sub(i, i) == b:sub(j, j) and 0 or 1
-      d[i][j] = math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
-      if i > 1 and j > 1 and a:sub(i, i) == b:sub(j - 1, j - 1) and a:sub(i - 1, i - 1) == b:sub(j, j) then
-        d[i][j] = math.min(d[i][j], d[i - 2][j - 2] + 1)
-      end
-    end
-  end
-  return d[#a][#b]
-end
+local distance = require("logpose.util.text").distance
 
 --- Fields in `text` that no note has and the filter language doesn't know (a typo: `statsu:`
 --- matches nothing). Each gets the closest known name when one is near; the text comes back

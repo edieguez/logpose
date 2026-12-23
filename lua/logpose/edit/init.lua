@@ -117,7 +117,7 @@ function M.command(opts)
         return
       end
       if want_last then
-        error("logpose: nothing captured yet in this session", 0)
+        error("logpose: nothing captured yet in this session (:Logpose capture makes a task)", 0)
       end
       error("logpose: :Logpose edit works on a journal note (on the board, press e)", 0)
     end

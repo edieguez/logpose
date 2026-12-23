@@ -94,6 +94,10 @@ function M.resolve(kind, spec, today, opts)
     local offset = tonumber(n) * (sign == "-" and -1 or 1)
     return of(date.add_days(of(today).start, offset * step))
   end
+  local r = not spec:match("^%d+$") and require("logpose.util.when").parse(spec, today)
+  if r then
+    return of(r.date) -- a date in words: `last-fri`, `oct-9`
+  end
   local num = spec:match("^(%d+)$")
   if num and kind == "sprint" then
     local idx = tonumber(num) - opts.sprint.first_number

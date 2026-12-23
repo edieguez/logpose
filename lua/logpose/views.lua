@@ -16,11 +16,13 @@ function M.run(name)
   local view = config.get().views[name]
   if not view then
     local names = M.names()
+    local guess = require("logpose.util.text").did_you_mean(name, names)
+    if guess == "" then
+      guess = #names > 0 and (". Valid: " .. table.concat(names, ", "))
+        or ". Define views in setup({ views = { … } })"
+    end
     error(
-      ("logpose: unknown view %q. %s"):format(
-        name,
-        #names > 0 and ("Valid: " .. table.concat(names, ", ")) or "Define views in setup({ views = { … } })"
-      ),
+      ("logpose: unknown view %q%s"):format(name, guess),
       0
     )
   end

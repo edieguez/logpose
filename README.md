@@ -1186,10 +1186,10 @@ mapping. A `!` can go on either word: `:Logpose archive!` is the same as `:Logpo
 | Command | Does |
 |---|---|
 | `today` | The day at a glance: what's due, overdue action items, notes edited lately. |
-| `daily [today\|prev\|next\|DATE]` | Open (and create) a daily note, its status brought up to date. `prev`/`next` go to the note before or after, skipping days without one. |
+| `daily [today\|prev\|next\|DATE]` | Open (and create) a daily note, its status brought up to date. `prev`/`next` go to the note before or after, skipping days without one. DATE may be [in words](#dates-in-words-and-repeats): `yesterday`, `last fri`. |
 | `daily refresh[!]` | Bring the status in the daily note you're in (or today's) up to date; `!` also rebuilds Yesterday. |
 | `daily copy` | Copy the status of the daily note you're in (or today's) as markdown. |
-| `meeting [TYPE] [DATE]` | New meeting note. Without a type, the new-meeting form. |
+| `meeting [TYPE] [DATE]` | New meeting note. Without a type, the new-meeting form. DATE may be in words: `next mon`. |
 
 ### Tasks
 
@@ -1923,7 +1923,7 @@ To-dos (checkboxes in notes): `- [ ]` open, `- [x]` checked, `- [>]` carried to 
 
 > [!IMPORTANT]
 > logpose never overwrites a file with unsaved changes: it edits the open buffer instead, or
-> refuses and tells you. Writes are atomic, so a failed save (a full disk) leaves the old file as
+> offers to save it first. Writes are atomic, so a failed save (a full disk) leaves the old file as
 > it was, and a symlinked note is written through to its target. A journal reached through a
 > symlink (`~/journal` pointing into a synced folder, say) works like any other.
 
@@ -1931,7 +1931,8 @@ To-dos (checkboxes in notes): `- [ ]` open, `- [x]` checked, `- [>]` carried to 
 |---|---|
 | Anything odd | Start with `:checkhealth logpose`. It shows the journal root and how it was found (and whether logpose can write to it), the active project, the current week or sprint, which folders exist, how many notes and tasks there are and how long indexing them takes, the picker in use, and whether usage stats are on. It also lists problems in the journal (broken links, bad dates…), each with what to do; `:Logpose doctor` puts them in the quickfix list. |
 | "Wrong project", or no tasks on the board | Check the active project in the health report. `:Logpose project auto` unpins a project (or `none` for no project), and `p` on the board shows all projects. |
-| A file wasn't changed | It probably had unsaved changes. logpose then edits the open buffer (save it to keep the change), or refuses and says so (save or discard your changes, then run the command again). |
+| An error | Errors say what to do next: a name with a typo gets a guess (`did you mean retro?`), and when there's a way out it's offered (unsaved changes: **Save and continue**; a missing daily note: **Create it**; a missing template: **Create templates/NAME.md**). |
+| A file wasn't changed | It probably had unsaved changes. logpose then edits the open buffer (save it to keep the change), or offers to save it and go on (**Save and continue** / **Cancel**). |
 | "state.json couldn't be read" | logpose's saved state (the journal from `:Logpose init`, recent projects) was corrupt. It was moved to `state.json.bad` next to it, so nothing is lost; run `:Logpose init` again. |
 | Search has no preview | Install one of the [optional pickers](#install). |
 | Older notes have no previous/next links | Run `:Logpose relink` once: it shows what it will change first. |

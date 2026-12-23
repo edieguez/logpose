@@ -168,7 +168,7 @@ end
 
 T["rejects invalid dates"] = function()
   child.cmd("Logpose daily 2026-02-30")
-  H.contains(child.notifications()[1].msg, 'invalid date "2026-02-30"')
+  H.contains(child.notifications()[1].msg, [["2026-02-30" isn't a date]])
   eq(H.read(daily_path("2026-02-30")), nil)
 end
 

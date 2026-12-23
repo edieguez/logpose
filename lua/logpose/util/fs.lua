@@ -178,7 +178,10 @@ function M.check_writable(paths)
     local buf = M.find_buf(path)
     if buf and vim.bo[buf].modified then
       return false,
-        ("logpose: %s has unsaved changes; save or discard them first"):format(vim.fn.fnamemodify(path, ":~"))
+        require("logpose.util.ui").unsaved(
+          { path },
+          ("logpose: %s has unsaved changes; save or discard them first"):format(vim.fn.fnamemodify(path, ":~"))
+        )
     end
   end
   return true

@@ -8,7 +8,10 @@ local T = MiniTest.new_set({
 })
 
 local function write(path, content)
-  return child.lua_get(("{ require('logpose.util.fs').write_file(%q, %q) }"):format(path, content))
+  return child.lua_get(
+    ("(function() local ok, err = require('logpose.util.fs').write_file(%q, %q); "):format(path, content)
+      .. "return { ok, err and tostring(err) } end)()"
+  )
 end
 
 T["write_file"] = MiniTest.new_set()
@@ -101,7 +104,10 @@ T["check_writable reports the first dirty file"] = function()
   child.cmd("edit " .. b)
   child.api.nvim_buf_set_lines(0, 0, -1, false, { "dirty" })
   child.cmd("edit " .. a)
-  local res = child.lua_get(("{ require('logpose.util.fs').check_writable({ %q, %q }) }"):format(a, b))
+  local res = child.lua_get(
+    ("(function() local ok, err = require('logpose.util.fs').check_writable({ %q, %q }); "):format(a, b)
+      .. "return { ok, tostring(err) } end)()"
+  )
   eq(res[1], false)
   H.contains(res[2], "b.md")
 end

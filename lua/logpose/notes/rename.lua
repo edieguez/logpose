@@ -196,7 +196,7 @@ end
 function M._apply(root, path, kind, old, new)
   local buf = fs.find_buf(path)
   if buf and vim.bo[buf].modified then
-    error("logpose: the note has unsaved changes; save it first", 0)
+    error(ui.unsaved({ path }, "logpose: the note has unsaved changes"), 0)
   end
   if kind == "person" then
     local changes = require("logpose.people.rename").plan(root, vim.fn.fnamemodify(path, ":t:r"), new, { was = old })
@@ -326,7 +326,7 @@ function M.command(opts)
       error("logpose: :Logpose rename works on a journal note", 0)
     end
     if vim.bo.modified then
-      error("logpose: save the note first", 0)
+      error(ui.unsaved({ path }, "logpose: the note has unsaved changes"), 0)
     end
     local title = vim.trim(table.concat(opts.args, " "))
     M.ask(root, path, nil, title ~= "" and title or nil)

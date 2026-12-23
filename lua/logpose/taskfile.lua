@@ -134,6 +134,17 @@ end
 
 local str = text.nonempty
 
+--- ": did you mean in-progress?" for a column key with a typo.
+---@param status string
+---@return string
+local function column_guess(status)
+  local keys = {}
+  for _, c in ipairs(config.get().board.columns) do
+    table.insert(keys, c.key)
+  end
+  return text.did_you_mean(status, keys)
+end
+
 --- The day of a date field: `2026-10-16`, or `2026-10-16T17:00` with a time.
 ---@param v any
 ---@return string?
@@ -371,7 +382,7 @@ function M.set_status(path, status)
     return M.set_cancelled(path, nil)
   end
   if not M.column_index(status) then
-    error(("logpose: unknown board column %q"):format(status), 0)
+    error(("logpose: unknown board column %q%s"):format(status, column_guess(status)), 0)
   end
   local changed, was = false, nil -- the status it had
   update(path, function(lines)
@@ -834,7 +845,7 @@ function M.create(root, t)
   local template = require("logpose.template")
   local status = t.status or config.get().tasks.capture_status
   if not M.column_index(status) then
-    error(("logpose: unknown board column %q"):format(status), 0)
+    error(("logpose: unknown board column %q%s"):format(status, column_guess(status)), 0)
   end
   local path = t.path or M.path_for(root, t.title)
   local today = date.today()

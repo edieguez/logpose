@@ -77,7 +77,11 @@ end
 function M.create(root, d)
   local spec = M.spec(d.type)
   if not spec then
-    error(("logpose: %q isn't a doc type"):format(tostring(d.type)), 0)
+    local keys = vim.tbl_map(function(t)
+      return t.key
+    end, M.types())
+    local guess = require("logpose.util.text").did_you_mean(tostring(d.type), keys)
+    error(("logpose: %q isn't a doc type%s"):format(tostring(d.type), guess), 0)
   end
   local project = require("logpose.project").normalize(d.project or "")
   if not project then
@@ -141,7 +145,7 @@ local function relocate(root, path, dest, fm, body)
   end
   local buf = fs.find_buf(path)
   if buf and vim.bo[buf].modified then
-    error("logpose: the doc has unsaved changes; save it first", 0)
+    error(require("logpose.util.ui").unsaved({ path }, "logpose: the doc has unsaved changes"), 0)
   end
   local pair = maintenance.link_pair(root, path, dest)
   local changes = {}

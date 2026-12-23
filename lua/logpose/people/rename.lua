@@ -10,6 +10,21 @@ local ui = require("logpose.util.ui")
 
 local M = {}
 
+--- ": did you mean Ana López?" when someone's name, alias or handle is close to `name`.
+---@param name string
+---@param root? string
+---@return string
+function M.guess(name, root)
+  local candidates = {}
+  for _, p in ipairs(require("logpose.people").known(root)) do
+    table.insert(candidates, { key = p.name, value = p.name })
+    for slug in pairs(p.slugs or { [p.slug] = true }) do
+      table.insert(candidates, { key = slug, value = p.name })
+    end
+  end
+  return require("logpose.util.text").did_you_mean(name, candidates)
+end
+
 --- Plan the rename of the person `old` (any of their names) to `new`.
 --- `opts.was`: the name the page had before an edit already wrote `new` into it (the edit form):
 --- it's the one replaced everywhere and kept as an alias.
@@ -32,7 +47,7 @@ function M.plan(root, old, new, opts)
   end
   local p = people.find(people.known(root), old)
   if not p then
-    error(("logpose: nobody called %q"):format(old), 0)
+    error(("logpose: nobody called %q%s"):format(old, M.guess(old, root)), 0)
   end
   local was = opts.was and vim.trim(opts.was) ~= "" and vim.trim(opts.was) or nil
   if new == p.name and not was then
@@ -170,7 +185,7 @@ function M.command(opts)
   local people = require("logpose.people")
   local p = people.find(people.known(), old)
   if not p then
-    error(("logpose: nobody called %q"):format(old), 0)
+    error(("logpose: nobody called %q%s"):format(old, M.guess(old)), 0)
   end
   vim.ui.input(
     { prompt = ("New name for %s: "):format(p.name), default = p.name },

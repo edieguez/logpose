@@ -75,6 +75,64 @@ function M.slugify(s)
   return slug
 end
 
+--- Edits between two words (a swap of two letters counts as one).
+---@param a string
+---@param b string
+---@return integer
+function M.distance(a, b)
+  local d = {}
+  for i = 0, #a do
+    d[i] = { [0] = i }
+  end
+  for j = 0, #b do
+    d[0][j] = j
+  end
+  for i = 1, #a do
+    for j = 1, #b do
+      local cost = a:sub(i, i) == b:sub(j, j) and 0 or 1
+      d[i][j] = math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+      if i > 1 and j > 1 and a:sub(i, i) == b:sub(j - 1, j - 1) and a:sub(i - 1, i - 1) == b:sub(j, j) then
+        d[i][j] = math.min(d[i][j], d[i - 2][j - 2] + 1)
+      end
+    end
+  end
+  return d[#a][#b]
+end
+
+--- The candidate closest to `word` (a typo of it: one edit away for short words, two for
+--- longer ones; case and accents ignored), or nil. `candidates` may be strings, or
+--- { key = compared, value = returned } pairs.
+---@param word string
+---@param candidates (string|{ key: string, value: string })[]
+---@return string?
+function M.closest(word, candidates)
+  local w = M.transliterate(word):lower()
+  local best, best_d = nil, #w <= 4 and 1 or 2
+  for _, c in ipairs(candidates) do
+    local key, value = c, c
+    if type(c) == "table" then
+      key, value = c.key, c.value
+    end
+    local d = M.distance(w, M.transliterate(key):lower())
+    if d <= best_d and (not best or d < best_d) then
+      best, best_d = value, d
+      if d == 0 then
+        break
+      end
+    end
+  end
+  return best
+end
+
+--- ": did you mean x?" when a candidate is close to `word`, else "".
+---@param word string
+---@param candidates (string|{ key: string, value: string })[]
+---@return string
+function M.did_you_mean(word, candidates)
+  local c = M.closest(word, candidates)
+  return c and (": did you mean %s?"):format(c) or ""
+end
+
 --- Substitute `{name}` variables. Unknown variables are left as they are.
 --- Uses a function replacement, so `%` in values is safe.
 ---@param s string

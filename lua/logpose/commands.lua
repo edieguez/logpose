@@ -72,24 +72,24 @@ function M.dispatch(cmd)
     return
   end
   local args = vim.list_slice(fargs, 2)
-  local ok, err = pcall(sub.impl, {
+  local copts = {
     args = args,
     bang = cmd.bang or sub_bang,
     range = cmd.range or 0,
     line1 = cmd.line1 or 0,
     line2 = cmd.line2 or 0,
-  })
+  }
+  local ok, err = pcall(sub.impl, copts)
   if name ~= "stats" then
     pcall(function()
       require("logpose.telemetry").record(name, args, ok)
     end)
   end
   if not ok then
-    local msg = type(err) == "string" and err or vim.inspect(err)
-    if not msg:find("^logpose:") then
-      msg = "logpose: " .. msg
-    end
-    require("logpose.util.ui").notify(msg, vim.log.levels.ERROR)
+    -- a failure that offers a way out (save and continue, create it…) asks; then runs again
+    require("logpose.util.ui").handle(err, function()
+      require("logpose.util.ui").safely(sub.impl)(copts)
+    end)
   end
 end
 

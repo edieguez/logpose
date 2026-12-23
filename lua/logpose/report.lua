@@ -244,7 +244,10 @@ function M.parse_args(args)
     kind = table.remove(args, 1)
   end
   local spec = "current"
-  if args[1] and (args[1]:match("^[+-]?%d+$") or date.is_iso(args[1]) or args[1] == "current") then
+  local function is_spec(a)
+    return a:match("^[+-]?%d+$") or date.is_iso(a) or a == "current" or require("logpose.util.when").parse(a) ~= nil
+  end
+  if args[1] and is_spec(args[1]) then
     spec = table.remove(args, 1)
     if spec == "0" or spec == "+0" or spec == "-0" then
       spec = "current"

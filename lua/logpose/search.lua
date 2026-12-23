@@ -302,7 +302,11 @@ function M.find(root, scope, args)
 
   local keep = SCOPE_FILTER[scope]
   if not keep then
-    error(("logpose: unknown scope %q. Valid: %s"):format(scope, table.concat(M.SCOPES, ", ")), 0)
+    local guess = require("logpose.util.text").did_you_mean(scope, M.SCOPES)
+    if guess == "" then
+      guess = ". Valid: " .. table.concat(M.SCOPES, ", ")
+    end
+    error(("logpose: unknown scope %q%s"):format(scope, guess), 0)
   end
   local label = scope == "todos" and "To-dos" or (scope:sub(1, 1):upper() .. scope:sub(2))
   -- The filters go into the prompt (live) or are applied once, so start from the whole scope.

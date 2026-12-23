@@ -169,8 +169,9 @@ T[":Logpose rename refuses tasks, daily notes and project pages, and unsaved not
   H.contains(last_msg(), "rename the project with R")
   child.cmd("edit " .. root .. "/notes/queue.md")
   child.api.nvim_buf_set_lines(0, -1, -1, false, { "more" })
+  child.lua([[vim.ui.select = function(items, opts, cb) _G.prompt = opts.prompt; cb("Cancel") end]])
   child.cmd("Logpose rename New")
-  H.contains(last_msg(), "save the note first")
+  H.contains(child.lua_get("_G.prompt"), "the note has unsaved changes") -- offers to save and go on
   eq(exists("notes/queue.md"), true)
 end
 

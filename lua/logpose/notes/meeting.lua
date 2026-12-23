@@ -49,7 +49,11 @@ local function get_type(key)
     local names = vim.tbl_map(function(t)
       return t.key
     end, M.types())
-    error(("logpose: unknown meeting type %q. Valid: %s"):format(key, table.concat(names, ", ")), 0)
+    local guess = require("logpose.util.text").did_you_mean(key, names)
+    if guess == "" then
+      guess = ". Valid: " .. table.concat(names, ", ")
+    end
+    error(("logpose: unknown meeting type %q%s"):format(key, guess), 0)
   end
   return spec
 end
@@ -714,17 +718,21 @@ end
 
 ---@param opts logpose.CommandOpts
 function M.command(opts)
-  local key, iso = opts.args[1], opts.args[2]
-  if #opts.args > 2 then
-    error("logpose: usage :Logpose meeting [type] [YYYY-MM-DD]", 0)
+  local when = require("logpose.util.when")
+  local key = opts.args[1]
+  local iso = #opts.args > 1 and table.concat(opts.args, " ", 2) or nil
+  -- no type, only a date (in words too): `:Logpose meeting next mon`
+  if key and not config.get().meeting_types[key] and when.parse(table.concat(opts.args, " ")) then
+    key, iso = nil, table.concat(opts.args, " ")
   end
-  if key and (date.is_iso(key) or key == "today") then
-    key, iso = nil, key
-  end
-  if iso == nil or iso == "today" then
+  if iso == nil then
     iso = date.today()
-  elseif not date.is_iso(iso) then
-    error(("logpose: invalid date %q (use YYYY-MM-DD)"):format(iso), 0)
+  else
+    local r = when.parse(iso)
+    if not r then
+      error(("logpose: %q isn't a date: try today, fri, next mon, oct 20, 2026-10-20"):format(iso), 0)
+    end
+    iso = r.date
   end
   if key then
     get_type(key) -- fail on an unknown type before any prompt
