@@ -113,6 +113,8 @@ function M.check()
     end
   end
 
+  require("logpose.doctor").health(root)
+
   h.start("logpose: picker")
   local backend, warning = require("logpose.picker").detect(config.get().picker)
   if warning then

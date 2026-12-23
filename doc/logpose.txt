@@ -1244,6 +1244,12 @@ Sprints and maintenance ~
     `meetings/`, `tasks/` and the `.logpose` marker. An existing one only
     gets the marker. Run it again to switch journals.
 
+                                                             *:Logpose-doctor*
+:Logpose doctor
+    The problems |logpose-health| finds in the journal, in the quickfix
+    list: each with its file and line, and what to do (`W` for warnings,
+    `I` for info).
+
                                                               *:Logpose-stats*
 :Logpose stats[!] [{days}]
     Local usage stats (on unless `telemetry.enabled = false`): uses per
@@ -1659,7 +1665,11 @@ carried to a newer note.
 was found and whether it can be written to, the active project, the current
 week or sprint, which journal folders exist, how many notes and tasks there
 are and how long indexing them takes, the picker in use and whether usage
-stats are on.
+stats are on. It also lists problems in the journal, each with what to do:
+broken links (info), links to tasks that are gone, task files whose status
+isn't a column, frontmatter without its closing `---`, dates and repeats
+that don't read, an alias two people share, and columns over their WIP
+limit (info). |:Logpose-doctor| puts them in the quickfix list.
 
   Wrong project, or an empty board: check the active project in the health
   report. `:Logpose project auto` unpins a project; `p` on the board

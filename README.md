@@ -1248,6 +1248,7 @@ mapping. A `!` can go on either word: `:Logpose archive!` is the same as `:Logpo
 | `undo[!]` / `redo[!]` | Undo the last change to many files (a rename, merge, archive or relink), or redo it. Changes stack up for the session; a file you edited since is left as it is. `!` skips the preview. |
 | `rename [TITLE]` | Rename the note you're in: its title, its file and the links to it (asks for the title if not given). Not tasks, daily notes or project pages. |
 | `init [DIR]` | Choose or create the journal folder. |
+| `doctor` | Problems in the journal, in the quickfix list, each with what to do: broken links, links to tasks that are gone, unknown statuses, unclosed frontmatter, dates and repeats that don't read, aliases two people share, columns over their WIP limit. `:checkhealth logpose` lists them too. |
 | `stats[!] [DAYS]` | Usage stats. `!` resets them. |
 
 ## Board keys
@@ -1926,7 +1927,7 @@ To-dos (checkboxes in notes): `- [ ]` open, `- [x]` checked, `- [>]` carried to 
 
 | Problem | What to do |
 |---|---|
-| Anything odd | Start with `:checkhealth logpose`. It shows the journal root and how it was found (and whether logpose can write to it), the active project, the current week or sprint, which folders exist, how many notes and tasks there are and how long indexing them takes, the picker in use, and whether usage stats are on. |
+| Anything odd | Start with `:checkhealth logpose`. It shows the journal root and how it was found (and whether logpose can write to it), the active project, the current week or sprint, which folders exist, how many notes and tasks there are and how long indexing them takes, the picker in use, and whether usage stats are on. It also lists problems in the journal (broken links, bad dates…), each with what to do; `:Logpose doctor` puts them in the quickfix list. |
 | "Wrong project", or no tasks on the board | Check the active project in the health report. `:Logpose project auto` unpins a project (or `none` for no project), and `p` on the board shows all projects. |
 | A file wasn't changed | It probably had unsaved changes. logpose then edits the open buffer (save it to keep the change), or refuses and says so (save or discard your changes, then run the command again). |
 | "state.json couldn't be read" | logpose's saved state (the journal from `:Logpose init`, recent projects) was corrupt. It was moved to `state.json.bad` next to it, so nothing is lost; run `:Logpose init` again. |

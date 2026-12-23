@@ -202,6 +202,11 @@ M.builtin = {
     complete = false,
     desc = "logpose: cancel the task you're in (closed, not done)",
   },
+  doctor = {
+    module = "logpose.doctor",
+    complete = false,
+    desc = "logpose: problems in the journal (broken links, bad dates…) in the quickfix list",
+  },
   undo = {
     module = "logpose.undo",
     fn = "undo_command",
