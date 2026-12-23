@@ -18,5 +18,9 @@ vim.g.loaded_netrwPlugin = 1
 vim.o.swapfile = false
 vim.o.shadafile = "NONE"
 
+-- No index warm-up after setup(): it would read files in the middle of a test (test_ux turns it
+-- back on to test it).
+vim.g.logpose_no_warm = true
+
 vim.cmd("runtime plugin/logpose.lua")
 require("mini.test").setup()

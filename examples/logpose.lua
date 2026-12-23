@@ -208,6 +208,10 @@ return {
       pattern = "%u[%u%d]+%-%d+", -- a Lua pattern for ticket IDs: Jira-style PROJ-123
       -- url = "https://acme.atlassian.net/browse/{id}", -- gx on an ID opens it
     },
+    index = {
+      warm = true, -- read the journal in the background just after startup, so the first command is quick
+      warm_delay_ms = 500, -- how long after startup
+    },
     telemetry = {
       enabled = true, -- count the commands you use, on this machine only (:Logpose stats); false: none
       retention_days = 180, -- how many days of counts are kept

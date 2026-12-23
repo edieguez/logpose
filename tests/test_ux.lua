@@ -69,6 +69,21 @@ T["keymaps"]["jx checks off the to-do on the line, or else finishes the task you
   H.contains(child.notifications()[#child.notifications()].msg, "no to-do here")
 end
 
+T["the index is built in the background after startup, so the first command is quick"] = function()
+  H.write(root .. "/notes/a.md", "# A\n")
+  child.lua("vim.g.logpose_no_warm = nil; require('logpose.index').flush()")
+  setup("{ index = { warm_delay_ms = 10 } }")
+  local reads = child.lua_get("require('logpose.index').reads")
+  vim.loop.sleep(200)
+  H.neq(child.lua_get("require('logpose.index').reads"), reads) -- built already
+  -- off: nothing
+  child.lua("require('logpose.index').flush(); require('logpose.warm').done = false")
+  setup("{ index = { warm = false, warm_delay_ms = 10 } }")
+  reads = child.lua_get("require('logpose.index').reads")
+  vim.loop.sleep(200)
+  eq(child.lua_get("require('logpose.index').reads"), reads)
+end
+
 T["notifications carry a title; the prefix goes when a notifier shows titles"] = function()
   child.lua(
     [[vim.notify = function(msg, level, opts) _G.n = { msg = msg, level = level, title = opts and opts.title } end]]

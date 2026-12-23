@@ -145,6 +145,12 @@ M.defaults = {
     ---@type string?
     url = nil,
   },
+  index = {
+    --- Read the journal in the background a moment after Neovim starts, so the first command
+    --- is quick (later reads only check each file's date and size).
+    warm = true,
+    warm_delay_ms = 500,
+  },
   telemetry = {
     --- Local usage counts (stdpath("data")/logpose/usage.json), on by default. Nothing leaves
     --- your machine; set to false to stop counting.
@@ -385,6 +391,9 @@ local function validate(opts)
   check("tickets", opts.tickets, "table")
   check("tickets.pattern", opts.tickets.pattern, "string")
   check("tickets.url", opts.tickets.url, "string", true)
+  check("index", opts.index, "table")
+  check("index.warm", opts.index.warm, "boolean")
+  check("index.warm_delay_ms", opts.index.warm_delay_ms, "number")
   check("telemetry", opts.telemetry, "table")
   check("telemetry.enabled", opts.telemetry.enabled, "boolean")
   check("telemetry.retention_days", opts.telemetry.retention_days, "number")

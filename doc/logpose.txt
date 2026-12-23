@@ -1586,6 +1586,9 @@ Search and action items ~
   tickets        (table)       `pattern`: Lua pattern of ticket IDs
                  (default "%u[%u%d]+%-%d+", e.g. PROJ-123). `url`: URL with
                  {id}; when set, `gx` on a ticket opens it.
+  index          (table)       `warm` (true): read the journal in the
+                 background `warm_delay_ms` (500) after Neovim starts, so the
+                 first command is quick.
   telemetry      (table)       `enabled` (true): count command use
                  locally. `retention_days` (180). See |:Logpose-stats|.
 
