@@ -56,8 +56,13 @@ local function compute(root, project, opts)
         end
       end
     end
-    if doing > 0 then
-      table.insert(parts, ("%d %s"):format(doing, require("logpose.taskfile").label(cfg.board.start):lower()))
+    local limit = require("logpose.board.wip").limit(cfg.board.start)
+    local label = require("logpose.taskfile").label(cfg.board.start):lower()
+    if limit then
+      -- "2/3 in progress": how full it is
+      table.insert(parts, ("%d/%d %s"):format(doing, limit, label))
+    elseif doing > 0 then
+      table.insert(parts, ("%d %s"):format(doing, label))
     end
     if blocked > 0 then
       table.insert(parts, ("%d blocked"):format(blocked))

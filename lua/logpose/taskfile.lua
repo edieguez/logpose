@@ -401,6 +401,9 @@ function M.set_status(path, status)
     was = from
     return M.append_log(lines, ("%s → %s"):format(M.label(from), M.label(status)))
   end)
+  if changed then
+    require("logpose.board.wip").after_move(status)
+  end
   -- a repeating task, done: the next one
   if changed and status == config.get().board.done and was ~= status then
     local root = config.resolve_root()

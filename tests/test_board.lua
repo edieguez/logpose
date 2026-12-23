@@ -95,7 +95,7 @@ T["shows columns side by side with cards, counts and meta"] = function()
   eq(title(), "Board · all projects")
   H.contains(child.wo.winbar, "%#LogposeBoardTitle# Board")
   local headers = child.api.nvim_buf_get_lines(0, 0, 1, false)[1]
-  for _, h in ipairs({ "● Backlog (1)", "● TODO (1)", "● In progress (1/3)", "● Follow-up (0)", "● Done (1)" }) do
+  for _, h in ipairs({ "● Backlog (1)", "● TODO (1)", "● In progress (1)", "● Follow-up (0)", "● Done (1)" }) do
     H.contains(headers, h) -- "Old work" finished last week: not in Done
   end
   H.contains(s, "⊘ waiting on ana")
@@ -300,7 +300,7 @@ T["the cursor selects a card; <CR> opens it and the board refreshes on return"] 
   eq(child.api.nvim_buf_get_name(0), root .. "/tasks/queue.md")
   child.lua(("require('logpose.taskfile').set_status(%q, 'follow-up')"):format(root .. "/tasks/queue.md"))
   child.cmd("buffer logpose://board")
-  H.contains(screen(), "In progress (0/3)")
+  H.contains(screen(), "In progress (0)")
   H.contains(screen(), "Follow-up (1)")
 end
 
@@ -711,7 +711,17 @@ T["compact cards follow the same rules"] = function()
   H.contains(s, "✓ Ship it")
 end
 
+--- The default columns, with a WIP limit on In progress.
+local LIMITED = [[{ board = { columns = {
+  { key = "backlog", label = "Backlog" },
+  { key = "todo", label = "TODO" },
+  { key = "in-progress", label = "In progress", limit = 3 },
+  { key = "follow-up", label = "Follow-up" },
+  { key = "done", label = "Done" },
+} } }]]
+
 T["WIP limits show in the header and turn red above it"] = function()
+  setup(LIMITED)
   child.cmd("Logpose board")
   H.contains(screen(), "● In progress (1/3)")
   task("w2", { title = "W2", status = "in-progress" })
@@ -728,6 +738,49 @@ T["WIP limits show in the header and turn red above it"] = function()
   eq(over, true)
 end
 
+T["going over a WIP limit warns; with over_limit = 'ask', it asks first"] = function()
+  setup(LIMITED)
+  task("w2", { title = "W2", status = "in-progress" })
+  task("w3", { title = "W3", status = "in-progress" })
+  child.cmd("Logpose board")
+  child.type_keys("l") -- TODO: Fix flaky test
+  child.type_keys("L")
+  eq(status(root .. "/tasks/fix-flaky.md"), "in-progress") -- moved all the same
+  local msgs = vim.tbl_map(function(n)
+    return n.msg
+  end, child.notifications())
+  H.contains(table.concat(msgs, "\n"), "In progress is over its limit (4/3)")
+  -- from anywhere: the edit form, :Logpose done… (here, set_status)
+  child.lua(("require('logpose.taskfile').set_status(%q, 'in-progress')"):format(root .. "/tasks/read-paper.md"))
+  H.contains(child.notifications()[#child.notifications()].msg, "In progress is over its limit (5/3)")
+
+  -- asked first: Cancel leaves it, Move anyway moves it
+  setup((LIMITED:gsub("} } }$", "}, over_limit = 'ask' } }")))
+  task("t2", { title = "T2", status = "todo" })
+  child.cmd("Logpose board")
+  child.type_keys("r")
+  child.lua([[vim.ui.select = function(items, opts, cb) _G.asked = opts.prompt; cb("Cancel") end]])
+  child.type_keys("h", "h", "h", "h", "l", "L") -- TODO: T2
+  local t2 = root .. "/tasks/t2.md"
+  eq(status(t2), "todo")
+  H.contains(child.lua_get("_G.asked"), "In progress would be over its limit (6/3). Move anyway?")
+  child.lua([[vim.ui.select = function(items, opts, cb) cb(items[1]) end]])
+  child.type_keys("L")
+  eq(status(t2), "in-progress")
+end
+
+T["the statusline and the today screen say when a column is over its limit"] = function()
+  setup(LIMITED)
+  task("w2", { title = "W2", status = "in-progress" })
+  eq(child.lua_get("require('logpose').statusline()"):match("2/3 in progress") ~= nil, true)
+  task("w3", { title = "W3", status = "in-progress" })
+  task("w4", { title = "W4", status = "in-progress" })
+  child.lua("require('logpose.statusline').clear()")
+  H.contains(child.lua_get("require('logpose').statusline()"), "4/3 in progress")
+  child.cmd("Logpose today")
+  H.contains(screen(), "In progress is over its limit (4/3)")
+end
+
 T["columns scroll on their own and keep the focused card in view"] = function()
   child.o.lines = 20
   for i = 1, 8 do
@@ -737,7 +790,7 @@ T["columns scroll on their own and keep the focused card in view"] = function()
   local s = screen()
   H.contains(s, "↓ ")
   eq(s:find("↑", 1, true), nil)
-  H.contains(s, "● In progress (1/3)") -- the other columns stay put
+  H.contains(s, "● In progress (1)") -- the other columns stay put
   child.type_keys("G")
   s = screen()
   H.contains(s, "↑ ")

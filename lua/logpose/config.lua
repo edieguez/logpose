@@ -183,10 +183,14 @@ M.defaults = {
     columns = {
       { key = "backlog", label = "Backlog" },
       { key = "todo", label = "TODO" },
-      { key = "in-progress", label = "In progress", limit = 3 },
+      { key = "in-progress", label = "In progress" },
       { key = "follow-up", label = "Follow-up" },
       { key = "done", label = "Done" },
     },
+    --- A move that takes a column over its `limit`: "warn" (it moves, and a warning says so) or
+    --- "ask" (the board asks first; other moves still only warn).
+    ---@type "warn"|"ask"
+    over_limit = "warn",
     --- Reaching this column sets `started:`; reaching `done` sets `done:`.
     start = "in-progress",
     done = "done",
@@ -448,6 +452,9 @@ local function validate(opts)
   end
   if opts.board.done_window ~= "period" and type(opts.board.done_window) ~= "number" then
     error('logpose: `board.done_window` must be "period" or a number of days', 0)
+  end
+  if opts.board.over_limit ~= "warn" and opts.board.over_limit ~= "ask" then
+    error('logpose: `board.over_limit` must be "warn" or "ask"', 0)
   end
   check("board.min_column_width", opts.board.min_column_width, "number")
   check("board.stale_days", opts.board.stale_days, "number")

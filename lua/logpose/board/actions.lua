@@ -168,30 +168,48 @@ function M.move_to(b, target)
   if target < 1 or target > #b.columns then
     return
   end
-  with_card(b, "move", function(it)
-    if b.columns[target].key == it.status then
-      return false
-    end
-    taskfile.set_status(it.file, b.columns[target].key)
-    return it.file
-  end, "to " .. b.columns[target].label)
+  local moves = vim.tbl_map(function(it)
+    return { from = it.status, to = b.columns[target].key }
+  end, M.targets(b))
+  require("logpose.board.wip").guard(b.root, b.project, moves, function()
+    with_card(b, "move", function(it)
+      if b.columns[target].key == it.status then
+        return false
+      end
+      taskfile.set_status(it.file, b.columns[target].key)
+      return it.file
+    end, "to " .. b.columns[target].label)
+  end)
 end
 
 --- Move the card(s) `delta` columns left or right (each from its own column).
 ---@param b logpose.Board
 ---@param delta integer
 function M.move(b, delta)
-  with_card(b, "move", function(it)
-    -- a cancelled card sits in Done: H takes it back out of there (reopening it)
+  -- a cancelled card sits in Done: H takes it back out of there (reopening it)
+  local function target_of(it)
     local from = taskfile.column_index(it.status)
       or (taskfile.is_cancelled(it.status) and taskfile.column_index(config.get().board.done))
       or b.focus.col
     local target = from + delta
-    if target < 1 or target > #b.columns then
-      return false
+    return target >= 1 and target <= #b.columns and target or nil
+  end
+  local moves = {}
+  for _, it in ipairs(M.targets(b)) do
+    local target = target_of(it)
+    if target then
+      table.insert(moves, { from = it.status, to = b.columns[target].key })
     end
-    taskfile.set_status(it.file, b.columns[target].key)
-    return it.file
+  end
+  require("logpose.board.wip").guard(b.root, b.project, moves, function()
+    with_card(b, "move", function(it)
+      local target = target_of(it)
+      if not target then
+        return false
+      end
+      taskfile.set_status(it.file, b.columns[target].key)
+      return it.file
+    end)
   end)
 end
 

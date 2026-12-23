@@ -242,7 +242,11 @@ and cancelled ones follow them, struck through, with a ✗ (|logpose-cancel|).
 The focused card has a heavy border and a background. On a one-project board
 the project is left off the cards. When a card is narrow, the date stays
 whole, the project name is shortened and tags are dropped. A column with a
-`limit` (In progress: 3) shows `(2/3)` in its header, in red above the limit.
+`limit` (none by default) shows `(2/3)` in its header, in red above the
+limit. A move that takes a column over its limit happens, and a warning
+says so; with `board.over_limit = "ask"` the board asks first. The
+statusline shows `2/3 in progress`, and |:Logpose-today| names the columns
+over their limit.
 
 `✎ 2` counts the notes linked with the task: meeting, daily and other notes
 that link to it, and notes it links to (like the `From:` link of a promoted
@@ -1483,9 +1487,12 @@ Board and tasks ~
 
   board          (table)
       `columns`           list of `{ key, label, limit?, hl? }`. Default
-                          Backlog, TODO, In progress (limit 3), Follow-up,
-                          Done. `limit` is a WIP limit; `hl` a highlight
-                          group for the column's colour.
+                          Backlog, TODO, In progress, Follow-up, Done.
+                          `limit` is a WIP limit (none by default); `hl` a
+                          highlight group for the column's colour.
+      `over_limit`        a move over a column's limit: "warn" (default:
+                          it moves, and says so) or "ask" (the board asks
+                          first)
       `start`             column that records `started:` ("in-progress")
       `done`              column that records `done:` ("done")
       `cancelled`         status of a cancelled task, not a column

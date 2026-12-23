@@ -404,8 +404,11 @@ out. Each card's border is in its column's colour, so you see a card's state at 
 `board = { border = "project" }` tints borders with the project's colour instead, and
 `border = "neutral"` makes them all one quiet colour.
 
-In progress has a work-in-progress limit of 3: its header shows `(2/3)`, and the count turns red
-above the limit.
+A column can have a work-in-progress limit (none by default; `limit = 3` in
+[`board.columns`](#board-and-tasks)): its header shows `(2/3)`, and the count turns red above the
+limit. A move that takes it over the limit happens, and a warning says so; with
+`board.over_limit = "ask"` the board asks first. The statusline shows `2/3 in progress`, and
+`:Logpose today` names the columns over their limit.
 
 ### Working on the board
 
@@ -1538,10 +1541,11 @@ board = {
   columns = {
     { key = "backlog", label = "Backlog" },
     { key = "todo", label = "To do" },
-    { key = "in-progress", label = "Doing", limit = 2 },        -- WIP limit
+    { key = "in-progress", label = "Doing", limit = 2 },        -- WIP limit (none by default)
     { key = "review", label = "In review", hl = "DiagnosticHint" },
     { key = "done", label = "Done" },
   },
+  over_limit = "ask",          -- a move over a limit asks first (default "warn")
   collapsed = { "backlog" },   -- folded when the board opens (z toggles)
   icons = "nerd",
   border = "project",
@@ -1726,7 +1730,8 @@ The defaults are `decision` (statuses `proposed`, `accepted`, `superseded`, `rej
 
 | Option | Default | Description |
 |---|---|---|
-| `board.columns` | Backlog, TODO, In progress, Follow-up, Done | The columns, left to right: `{ key, label, limit, hl }`. `key` is the task's `status:` (letters, digits, `-`, `_`); `limit` a work-in-progress limit (the count turns red above it); `hl` the highlight group for its colour. At least two. |
+| `board.columns` | Backlog, TODO, In progress, Follow-up, Done | The columns, left to right: `{ key, label, limit, hl }`. `key` is the task's `status:` (letters, digits, `-`, `_`); `limit` a work-in-progress limit (none by default; the count turns red above it, see `board.over_limit`); `hl` the highlight group for its colour. At least two. |
+| `board.over_limit` | `"warn"` | A move that takes a column over its `limit`: `"warn"` (it moves, and a warning says so) or `"ask"` (the board asks first). |
 | `board.start` | `"in-progress"` | Reaching this column records `started:`. |
 | `board.done` | `"done"` | Reaching this column records `done:`; it's what `x`, `:Logpose done` and the `done` filter mean by done. |
 | `board.cancelled` | `"cancelled"` | The status of a [cancelled](#cancelled-tasks) task. Not a column (it can't be one of `board.columns`): cancelled cards show in Done. |

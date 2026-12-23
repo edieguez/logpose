@@ -130,15 +130,17 @@ return {
 
     board = {
       -- The columns, left to right: key is what a task stores as status: (letters, digits, - and _), label what
-      -- the board shows, limit a work-in-progress limit (the count turns red above it), hl the highlight group
-      -- for its colour. A list: yours replaces these whole (at least two columns).
+      -- the board shows, limit a work-in-progress limit (none by default; the header shows 2/3 and the count
+      -- turns red above it), hl the highlight group for its colour. A list: yours replaces these whole (at least
+      -- two columns). With a limit: { key = "in-progress", label = "In progress", limit = 3 }.
       columns = {
         { key = "backlog", label = "Backlog" },
         { key = "todo", label = "TODO" },
-        { key = "in-progress", label = "In progress", limit = 3 },
+        { key = "in-progress", label = "In progress" },
         { key = "follow-up", label = "Follow-up" },
         { key = "done", label = "Done" },
       },
+      over_limit = "warn", -- a move over a column's limit: "warn" (it moves, and says so) or "ask" (asks first)
       start = "in-progress", -- reaching this column records started: (it must be one of the keys above)
       done = "done", -- reaching this one records done:; it's where x and :Logpose done move a task
       cancelled = "cancelled", -- a cancelled task's status: closed, not done; not a column (it shows in Done)

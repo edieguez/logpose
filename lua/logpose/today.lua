@@ -57,6 +57,11 @@ function M.build(root, today)
     head = head .. ("  ·  %s, day %d of %d"):format(p.kind == "sprint" and p.key or "week", n, total)
   end
   add(head, { hl = "Title" })
+  -- columns over their WIP limit, for the active project
+  for _, msg in ipairs(require("logpose.board.wip").over(root, require("logpose.project").resolve(root))) do
+    add("")
+    add("⚠ " .. msg, { hl = "DiagnosticWarn" })
+  end
 
   -- Due in the next few days, or overdue.
   local due = {}
