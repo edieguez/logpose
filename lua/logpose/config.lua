@@ -145,6 +145,11 @@ M.defaults = {
     ---@type string?
     url = nil,
   },
+  templates = {
+    --- Leaving a note drops its template's sections you left empty, once something's written in
+    --- it (a retro without decisions loses its empty `## Decisions`). Daily notes are left alone.
+    prune_empty = true,
+  },
   index = {
     --- Read the journal in the background a moment after Neovim starts, so the first command
     --- is quick (later reads only check each file's date and size).
@@ -391,6 +396,8 @@ local function validate(opts)
   check("tickets", opts.tickets, "table")
   check("tickets.pattern", opts.tickets.pattern, "string")
   check("tickets.url", opts.tickets.url, "string", true)
+  check("templates", opts.templates, "table")
+  check("templates.prune_empty", opts.templates.prune_empty, "boolean")
   check("index", opts.index, "table")
   check("index.warm", opts.index.warm, "boolean")
   check("index.warm_delay_ms", opts.index.warm_delay_ms, "number")

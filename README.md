@@ -1780,6 +1780,7 @@ The default is `email = { label = "Email", open = "mailto:{value}", order = 1 }`
 | `keymaps` | `false` | `true` installs the [`<leader>j` set](#keymaps); `{ prefix = "<leader>n" }` puts it under another prefix. Keys you've mapped yourself are never replaced. |
 | `tickets.pattern` | `"%u[%u%d]+%-%d+"` | A Lua pattern for ticket IDs (Jira-style `PROJ-123`). |
 | `tickets.url` | `nil` | A URL template, `{id}` being the ticket: `gx` on an ID opens it. |
+| `templates.prune_empty` | `true` | Leaving a note drops its template's sections left empty, once something is written in it ([Templates](#templates)). |
 | `index.warm` | `true` | Read the journal in the background just after Neovim starts, so the first command is quick (on a 5,000-note journal, about 25 ms instead of 250 ms). |
 | `index.warm_delay_ms` | `500` | How long after startup it does so. |
 | `telemetry.enabled` | `true` | Count which commands you use, locally (`stdpath("data")/logpose/usage.json`); see [Usage stats](#usage-stats). |
@@ -1886,6 +1887,13 @@ To change one, put a file with the same name in your journal's `templates/` fold
 | `{status}` | the task's column (`Backlog`) | `task` |
 
 Unknown variables are left as they are.
+
+**Empty sections go.** Leaving a note (closing it, or switching away from it) drops the sections
+of its template you left empty, so a retro without decisions doesn't keep an empty
+`## Decisions`. Only the template's own `##` headings with nothing under them go, and only once
+something is written in the note: a note you made ahead of the meeting keeps every section until
+you fill one in. Your own headings stay, and so do daily notes and notes with unsaved changes.
+`templates = { prune_empty = false }` turns it off.
 
 **Timestamps.** New notes get `created:` and `modified:` in their frontmatter, e.g.
 `2026-10-15T18:57`. `modified:` updates whenever logpose changes a note or you save one. Older

@@ -1587,6 +1587,10 @@ Search and action items ~
   tickets        (table)       `pattern`: Lua pattern of ticket IDs
                  (default "%u[%u%d]+%-%d+", e.g. PROJ-123). `url`: URL with
                  {id}; when set, `gx` on a ticket opens it.
+  templates      (table)       `prune_empty` (true): leaving a note drops
+                 its template's `##` sections left empty, once something is
+                 written in it; daily notes and unsaved buffers are left
+                 alone.
   index          (table)       `warm` (true): read the journal in the
                  background `warm_delay_ms` (500) after Neovim starts, so the
                  first command is quick.
@@ -1622,6 +1626,13 @@ the plugin's. Shipped: daily, meeting, planning, refinement, review, retro,
   {cursor}                    where the cursor lands (removed)
 
 Unknown variables are left as they are.
+
+Leaving a note (closing it, or switching away) drops the sections of its
+template you left empty: only the template's own `##` headings with nothing
+under them, and only once something is written in the note, so a note made
+ahead of a meeting keeps every section. Your own headings, daily notes and
+notes with unsaved changes are left alone. `templates.prune_empty = false`
+turns it off.
 
 Notes logpose creates pass markdownlint's default rules. Notes with a
 `title:` in the frontmatter have no `# Title` heading, because markdownlint
