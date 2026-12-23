@@ -2047,8 +2047,9 @@ years).
 
 ## 7. Release notes
 
-Every release, newest first. Its notes are in its annotated tag: `git tag -n` lists them a line
-each, and `git show <version>` shows the rest.
+Every release, newest first. Its notes are in its annotated tag, named `v<version>` (renamed
+from `<version>` on 2026-12-22): `git tag -n` lists them a line each, and `git show v<version>`
+shows the rest.
 
 **Renumbered on 2026-11-21.** The plan was 1.0.0 once M3 was done, but releases stayed 0.x
 after F8 completed it. 1.0.0 to 1.41.1 were tagged 0.17.0 to 0.58.1 until then (1.N.P was
@@ -2057,6 +2058,19 @@ the last line of each tag's notes.
 
 | Version | Date | What | Was |
 |---|---|---|---|
+| 1.58.0 | 2026-12-22 | errors say what to do next: typos get a guess, a way out is offered; dates in words in `daily`, `meeting`, `report` |  |
+| 1.57.0 | 2026-12-22 | the journal is read in the background after startup (`index.warm`) |  |
+| 1.56.0 | 2026-12-22 | journal problems in `:checkhealth`; `:Logpose doctor` |  |
+| 1.55.0 | 2026-12-22 | WIP limits warn (`board.over_limit = "ask"` asks); none by default |  |
+| 1.54.0 | 2026-12-22 | dates in words, times and repeats, as Todoist reads them; date filters in words |  |
+| 1.53.0 | 2026-12-22 | `:Logpose undo` and `redo` for changes to many files |  |
+| 1.52.0 | 2026-12-22 | the filter bar and `find` correct mistyped fields |  |
+| 1.51.0 | 2026-12-22 | a Here group in the `:Logpose` menu; a first day in the quick start |  |
+| 1.50.0 | 2026-12-22 | `<leader>jx` checks off the to-do or finishes the task; messages say what changed |  |
+| 1.49.0 | 2026-12-22 | anything missing opens its form first, `gx` on a missing link too |  |
+| 1.48.1 | 2026-12-22 | `gx` on someone new fills in the project; Create/Cancel |  |
+| 1.48.0 | 2026-12-22 | `scheduled:` dates; `gx` on someone without a page |  |
+| 1.47.1 | 2026-11-27 | malformed cancelled tasks stay cancelled; cards say why |  |
 | 1.47.0 | 2026-11-27 | cancelled tasks in to-dos (`- [-]`), the status, reports and 1:1s |  |
 | 1.46.0 | 2026-11-27 | cancelled tasks: `X` on the board, `:Logpose cancel`; closed, not done |  |
 | 1.45.0 | 2026-11-27 | a new title renames the file: the form asks; `:Logpose rename`, `R` on the lists |  |
