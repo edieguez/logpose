@@ -2073,6 +2073,8 @@ the last line of each tag's notes.
 
 | Version | Date | What | Was |
 |---|---|---|---|
+| 1.60.0 | 2026-12-22 | leaving a note drops its template's sections left empty (`templates.prune_empty`) |  |
+| 1.59.0 | 2026-12-22 | templates that feed search and reports; 1:1 action items; daily titled by weekday |  |
 | 1.58.0 | 2026-12-22 | errors say what to do next: typos get a guess, a way out is offered; dates in words in `daily`, `meeting`, `report` |  |
 | 1.57.0 | 2026-12-22 | the journal is read in the background after startup (`index.warm`) |  |
 | 1.56.0 | 2026-12-22 | journal problems in `:checkhealth`; `:Logpose doctor` |  |
