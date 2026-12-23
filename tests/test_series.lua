@@ -35,7 +35,7 @@ local function first_one_on_one()
   child.cmd("Logpose meeting 1on1 2026-10-07")
   local path = m("2026-10-07 - 1-1-ana.md")
   local content = H.read(path)
-    :gsub("## Follow%-ups\n$", "## Follow-ups\n\n- [ ] send feedback\n- [x] done item\n- [ ] book room\n")
+    :gsub("## Action items\n$", "## Action items\n\n- [ ] send feedback\n- [x] done item\n- [ ] book room\n")
   H.write(path, content)
   child.cmd("enew!")
   return path

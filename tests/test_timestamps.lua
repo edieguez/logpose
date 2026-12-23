@@ -30,7 +30,7 @@ T["new notes get created and modified"] = function()
   local daily = root .. "/daily/daily-2026-10-15.md"
   H.contains(
     H.read(daily),
-    "---\ncreated: 2026-10-15T09:05\nmodified: 2026-10-15T09:05\n---\n# 2026-10-15 daily notes\n"
+    "---\ncreated: 2026-10-15T09:05\nmodified: 2026-10-15T09:05\n---\n# Thursday 2026-10-15\n"
   )
   child.cmd("Logpose meeting retro")
   eq(field(root .. "/meetings/2026-10-15 - retro.md", "created"), "2026-10-15T09:05")
@@ -90,7 +90,7 @@ end
 T["both can be turned off"] = function()
   setup("{ timestamps = { created = false, modified = false } }")
   child.cmd("Logpose daily")
-  eq(H.read(root .. "/daily/daily-2026-10-15.md"):sub(1, 3), "# 2")
+  eq(H.read(root .. "/daily/daily-2026-10-15.md"):sub(1, 3), "# T")
   child.lua("require('logpose.notes.topic').note(..., 'Queue design')", { root })
   eq(field(root .. "/notes/queue-design.md", "created"), nil)
   child.cmd("Logpose capture task")

@@ -174,7 +174,7 @@ other text.
 ```
 
 ```markdown
-# 2026-10-14 daily notes
+# Wednesday 2026-10-14
 
 ## Yesterday
 

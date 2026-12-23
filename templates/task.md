@@ -2,4 +2,6 @@
 
 {cursor}
 
+## Done when
+
 ## Log

@@ -50,6 +50,8 @@ T["create writes frontmatter, body and a log"] = function()
       "---",
       "## Context",
       "",
+      "## Done when",
+      "",
       "## Log",
       "",
       "- 2026-10-15 09:05: created in Backlog",
@@ -64,7 +66,7 @@ end
 T["create puts body lines where the cursor goes and validates the column"] = function()
   local path = create("{ title = 'Promoted', status = 'todo', body = { 'From: [[x]]' } }")
   local content = H.read(path)
-  H.contains(content, "---\n## Context\n\nFrom: [[x]]\n\n## Log\n")
+  H.contains(content, "---\n## Context\n\nFrom: [[x]]\n\n## Done when\n\n## Log\n")
   H.contains(content, "status: todo")
   MiniTest.expect.error(function()
     create("{ title = 'Nope', status = 'nope' }")

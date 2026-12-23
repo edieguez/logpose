@@ -29,7 +29,7 @@ T["creates today's note and puts the cursor under ## Notes"] = function()
   eq(bufname(), daily_path("2026-10-14"))
   eq(
     H.read(daily_path("2026-10-14")),
-    "---\ncreated: 2026-10-14T10:30\nmodified: 2026-10-14T10:30\n---\n# 2026-10-14 daily notes\n\n## Notes\n"
+    "---\ncreated: 2026-10-14T10:30\nmodified: 2026-10-14T10:30\n---\n# Wednesday 2026-10-14\n\n## Notes\n"
   )
   eq(child.api.nvim_win_get_cursor(0), { 9, 0 })
   eq(child.bo.modified, false)
@@ -49,7 +49,7 @@ end
 
 T["header format"] = function()
   child.cmd("Logpose daily")
-  eq(vim.split(H.read(daily_path("2026-10-14")), "\n")[5], "# 2026-10-14 daily notes")
+  eq(vim.split(H.read(daily_path("2026-10-14")), "\n")[5], "# Wednesday 2026-10-14")
 end
 
 T["opens an existing note without overwriting it"] = function()
@@ -94,7 +94,7 @@ T["next reaches today's note, making it if needed; past either end it says so"] 
   child.cmd("edit " .. daily_path("2026-10-12"))
   child.cmd("Logpose daily next")
   eq(bufname(), daily_path("2026-10-14"))
-  H.contains(H.read(daily_path("2026-10-14")), "# 2026-10-14 daily notes")
+  H.contains(H.read(daily_path("2026-10-14")), "# Wednesday 2026-10-14")
   child.cmd("Logpose daily next")
   H.contains(child.notifications()[1].msg, "no daily note after Wed 14 Oct")
   child.cmd("edit " .. daily_path("2026-10-12"))

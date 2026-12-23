@@ -44,7 +44,7 @@ for _, t in ipairs({ "planning", "refinement", "review", "retro" }) do
   local buf = vim.api.nvim_get_current_buf()
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   for i, l in ipairs(lines) do
-    if l:match("^## Action items") or l:match("^## Follow%-ups") then
+    if l:match("^## Action items") then
       vim.api.nvim_buf_set_lines(buf, i, i, false, { "", "- [ ] follow up @ana due:2026-10-20" })
       break
     end

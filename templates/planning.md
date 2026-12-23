@@ -1,6 +1,8 @@
-## Sprint goal
+## Capacity
 
 {cursor}
+
+## Sprint goal
 
 ## Committed items
 

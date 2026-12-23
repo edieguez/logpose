@@ -102,7 +102,7 @@ T[":Logpose project-page"] = function()
   eq(child.api.nvim_buf_get_name(0), path)
   H.contains(
     H.read(path),
-    '---\ntitle: "Acme API"\ntype: project\nproject: acme-api\ntags: []\ncreated: 2026-10-14T10:30\nmodified: 2026-10-14T10:30\n---\n## Overview\n\n## Links\n'
+    '---\ntitle: "Acme API"\ntype: project\nproject: acme-api\ntags: []\ncreated: 2026-10-14T10:30\nmodified: 2026-10-14T10:30\n---\n## Overview\n\n## Goals\n\n## Links\n'
   )
   -- an existing page opens right away
   child.cmd("enew")

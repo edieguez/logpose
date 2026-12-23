@@ -60,6 +60,8 @@ T["planning: no prompt, frontmatter, cursor, daily link"] = function()
       "created: 2026-10-14T10:30",
       "modified: 2026-10-14T10:30",
       "---",
+      "## Capacity",
+      "",
       "## Sprint goal",
       "",
       "## Committed items",
@@ -111,7 +113,7 @@ T["1on1: title from the prompt, series per person"] = function()
   local path = meeting("2026-10-14 - 1-1-ana.md")
   H.contains(H.read(path), 'title: "1:1 Ana"')
   H.contains(H.read(path), "series: 1on1-ana")
-  H.contains(H.read(path), "## Follow-ups\n")
+  H.contains(H.read(path), "## Action items\n")
 end
 
 T["empty or cancelled input aborts"] = function()

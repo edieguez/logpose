@@ -135,7 +135,7 @@ local previous = { "---", 'previous: "[[daily/daily-2026-10-13|Tue 2026-10-13]]"
 
 local function note(...)
   local out = vim.list_extend({}, previous)
-  vim.list_extend(out, { "# 2026-10-14 daily notes" })
+  vim.list_extend(out, { "# Wednesday 2026-10-14" })
   for _, part in ipairs({ ... }) do
     table.insert(out, "")
     vim.list_extend(out, type(part) == "table" and part or { part })
@@ -276,7 +276,7 @@ end
 
 T["a new daily note"]["for a past day: Yesterday only; for a day to come: nothing"] = function()
   child.cmd("Logpose daily 2026-10-15")
-  H.contains(H.read(d("2026-10-15")), "---\n# 2026-10-15 daily notes\n\n## Notes\n")
+  H.contains(H.read(d("2026-10-15")), "---\n# Thursday 2026-10-15\n\n## Notes\n")
   H.freeze(child, 2026, 10, 16)
   child.cmd("Logpose daily 2026-10-14")
   local text = H.read(d("2026-10-14"))
@@ -514,9 +514,9 @@ end
 
 T["carrying over"]["only today's carries: a note for another day leaves the to-dos where they are"] = function()
   child.cmd("Logpose daily 2026-10-15") -- tomorrow
-  H.contains(H.read(d("2026-10-15")), "---\n# 2026-10-15 daily notes\n\n## Notes\n")
+  H.contains(H.read(d("2026-10-15")), "---\n# Thursday 2026-10-15\n\n## Notes\n")
   child.cmd("Logpose daily 2026-10-12") -- the day before the last note
-  H.contains(H.read(d("2026-10-12")), "---\n# 2026-10-12 daily notes\n\n## Notes\n")
+  H.contains(H.read(d("2026-10-12")), "---\n# Monday 2026-10-12\n\n## Notes\n")
   local prev = H.read(d("2026-10-13"))
   H.contains(prev, "- [ ] write ADR #acme")
   eq(prev:find("[>]", 1, true), nil)
@@ -591,7 +591,7 @@ end
 T["carrying over"]["without a previous note: the template, and the day's meetings"] = function()
   vim.fn.delete(d("2026-10-13"))
   child.cmd("Logpose daily")
-  eq(H.read(d("2026-10-14")), lines("# 2026-10-14 daily notes", "", "## Meetings", "", planning, "", "## Notes"))
+  eq(H.read(d("2026-10-14")), lines("# Wednesday 2026-10-14", "", "## Meetings", "", planning, "", "## Notes"))
 end
 
 return T

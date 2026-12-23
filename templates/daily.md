@@ -1,4 +1,4 @@
-# {date} daily notes
+# {weekday} {date}
 
 ## Notes
 

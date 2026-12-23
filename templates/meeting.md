@@ -1,6 +1,8 @@
-## Notes
+## Agenda
 
 {cursor}
+
+## Notes
 
 ## Decisions
 

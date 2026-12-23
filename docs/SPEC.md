@@ -1946,6 +1946,21 @@ reopen), the card's place, look and strike-through; `H` out of Done; the Done wi
 the form's status, summary, reason, a new task refused; filters; Today, Blockers, statusline,
 projects' counts; archive; the config check.
 
+## C30 — Templates that feed search and reports (1.59.0)
+
+**Goal.** Each shipped template's sections are the ones logpose searches, reports or acts on.
+
+**Design** (`templates/`)
+
+- Retrievable sections where decisions and risks are made: `## Decisions` in `retro` and `review`,
+  `## Risks` in `project` and `spec`.
+- `planning` starts with `## Capacity`; `meeting` (ad-hoc) with `## Agenda`; `project` adds
+  `## Goals`; `spec` adds `## Non-goals` and `## Rollout`; `runbook` ends with `## Escalation`;
+  `task` adds `## Done when` before `## Log`.
+- `1on1`'s `## Follow-ups` is `## Action items`, as in every other meeting.
+- `daily` is titled `# {weekday} {date}` (was `# {date} daily notes`).
+- No guidance comments in the body: they'd stay in every note, its search results and reports.
+
 ## C29 — Cancelled tasks everywhere else (1.47.0)
 
 **Goal.** What reads a task's history tells a cancelled task from a finished one.
